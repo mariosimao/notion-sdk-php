@@ -41,6 +41,7 @@ final readonly class Client
         unset($data["database_parent"]);
         unset($data["created_by"]);
         unset($data["last_edited_by"]);
+        unset($data["public_url"]);
         if ($dataSource->parent->isDatabase()) {
             unset($data["description"]);
         }
@@ -66,6 +67,7 @@ final readonly class Client
         unset($data["created_by"]);
         unset($data["last_edited_by"]);
         unset($data["database_parent"]);
+        unset($data["public_url"]);
         if ($dataSource->parent->isDatabase()) {
             unset($data["description"]);
         }

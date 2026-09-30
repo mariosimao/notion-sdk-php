@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Support public URLs on pages, databases and data sources (#460).
+  - `Page`, `Database` and `DataSource` expose a nullable `$publicUrl` property, which is `null` when the object is not shared publicly.
+  - `public_url` is read-only and is not sent on create or update requests.
 - Support `filter_properties` when retrieving pages and querying data sources (#457).
 - Support block parent metadata with `Notion\Blocks\BlockParent` and `BlockMetadata::$parent` (#453).
 - Support moving a data source to another database with `Notion\DataSources\Client::move()` (#464).
