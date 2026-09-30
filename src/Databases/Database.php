@@ -32,6 +32,7 @@ use Notion\Exceptions\DatabaseException;
  *      url: string,
  *      public_url?: string|null,
  *      is_inline: bool,
+ *      is_locked?: bool,
  * }
  *
  * @psalm-immutable
@@ -57,6 +58,7 @@ final readonly class Database
         public string $url,
         public string|null $publicUrl,
         public bool $isInline,
+        public bool $isLocked,
     ) {
         if ($cover !== null && $cover->isInternal()) {
             throw DatabaseException::internalCover();
@@ -80,6 +82,7 @@ final readonly class Database
             $parent,
             "",
             null,
+            false,
             false,
         );
     }
@@ -147,6 +150,7 @@ final readonly class Database
             $array["url"],
             $array["public_url"] ?? null,
             $array["is_inline"],
+            $array["is_locked"] ?? false,
         );
     }
 
@@ -167,6 +171,7 @@ final readonly class Database
             "url"              => $this->url,
             "public_url"       => $this->publicUrl,
             "is_inline"        => $this->isInline,
+            "is_locked"        => $this->isLocked,
         ];
     }
 
@@ -194,6 +199,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             $this->isInline,
+            $this->isLocked,
         );
     }
 
@@ -213,6 +219,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             $this->isInline,
+            $this->isLocked,
         );
     }
 
@@ -232,6 +239,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             $this->isInline,
+            $this->isLocked,
         );
     }
 
@@ -251,6 +259,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             $this->isInline,
+            $this->isLocked,
         );
     }
 
@@ -278,6 +287,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             $this->isInline,
+            $this->isLocked,
         );
     }
 
@@ -297,6 +307,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             $this->isInline,
+            $this->isLocked,
         );
     }
 
@@ -316,6 +327,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             $this->isInline,
+            $this->isLocked,
         );
     }
 
@@ -335,6 +347,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             $this->isInline,
+            $this->isLocked,
         );
     }
 
@@ -354,6 +367,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             $this->isInline,
+            $this->isLocked,
         );
     }
 
@@ -373,6 +387,7 @@ final readonly class Database
             $this->url,
             $this->publicUrl,
             true,
+            $this->isLocked,
         );
     }
 
@@ -391,6 +406,47 @@ final readonly class Database
             $this->parent,
             $this->url,
             $this->publicUrl,
+            false,
+            $this->isLocked,
+        );
+    }
+
+    public function lock(): self
+    {
+        return new self(
+            $this->id,
+            $this->dataSources,
+            $this->createdTime,
+            $this->lastEditedTime,
+            $this->inTrash,
+            $this->title,
+            $this->description,
+            $this->icon,
+            $this->cover,
+            $this->parent,
+            $this->url,
+            $this->publicUrl,
+            $this->isInline,
+            true,
+        );
+    }
+
+    public function unlock(): self
+    {
+        return new self(
+            $this->id,
+            $this->dataSources,
+            $this->createdTime,
+            $this->lastEditedTime,
+            $this->inTrash,
+            $this->title,
+            $this->description,
+            $this->icon,
+            $this->cover,
+            $this->parent,
+            $this->url,
+            $this->publicUrl,
+            $this->isInline,
             false,
         );
     }

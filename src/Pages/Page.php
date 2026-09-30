@@ -34,6 +34,7 @@ use Notion\Users\User;
  *      parent: PageParentJson,
  *      url: string,
  *      public_url?: string|null,
+ *      is_locked?: bool,
  * }
  *
  * @psalm-immutable
@@ -56,6 +57,7 @@ final readonly class Page
         public PageParent $parent,
         public string $url,
         public string|null $publicUrl,
+        public bool $isLocked,
     ) {
         /** @psalm-suppress DeprecatedProperty */
         $this->archived = $inTrash;
@@ -71,7 +73,7 @@ final readonly class Page
     {
         $now = new DateTimeImmutable("now");
 
-        return new self("", $now, $now, null, null, false, null, null, [], $parent, "", null);
+        return new self("", $now, $now, null, null, false, null, null, [], $parent, "", null, false);
     }
 
 
@@ -122,6 +124,7 @@ final readonly class Page
             $parent,
             $array["url"],
             $array["public_url"] ?? null,
+            $array["is_locked"] ?? false,
         );
     }
 
@@ -139,6 +142,7 @@ final readonly class Page
             "parent"           => $this->parent->toArray(),
             "url"              => $this->url,
             "public_url"       => $this->publicUrl,
+            "is_locked"        => $this->isLocked,
         ];
 
         if ($this->createdBy !== null) {
@@ -175,6 +179,7 @@ final readonly class Page
             $this->parent,
             $this->url,
             $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -202,6 +207,7 @@ final readonly class Page
             $this->parent,
             $this->url,
             $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -237,6 +243,7 @@ final readonly class Page
             $this->parent,
             $this->url,
             $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -255,6 +262,7 @@ final readonly class Page
             $this->parent,
             $this->url,
             $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -273,6 +281,7 @@ final readonly class Page
             $this->parent,
             $this->url,
             $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -291,6 +300,7 @@ final readonly class Page
             $this->parent,
             $this->url,
             $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -319,6 +329,7 @@ final readonly class Page
             $this->parent,
             $this->url,
             $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -338,6 +349,7 @@ final readonly class Page
             $this->parent,
             $this->url,
             $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -369,6 +381,45 @@ final readonly class Page
             $parent,
             $this->url,
             $this->publicUrl,
+            $this->isLocked,
+        );
+    }
+
+    public function lock(): self
+    {
+        return new self(
+            $this->id,
+            $this->createdTime,
+            $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
+            $this->inTrash,
+            $this->icon,
+            $this->cover,
+            $this->properties,
+            $this->parent,
+            $this->url,
+            $this->publicUrl,
+            true,
+        );
+    }
+
+    public function unlock(): self
+    {
+        return new self(
+            $this->id,
+            $this->createdTime,
+            $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
+            $this->inTrash,
+            $this->icon,
+            $this->cover,
+            $this->properties,
+            $this->parent,
+            $this->url,
+            $this->publicUrl,
+            false,
         );
     }
 }
