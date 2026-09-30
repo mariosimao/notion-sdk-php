@@ -107,6 +107,7 @@ final readonly class Client
         unset($data["created_by"]);
         unset($data["last_edited_by"]);
         unset($data["has_children"]);
+        unset($data["parent"]);
         if (is_array($data[$blockType])) {
             unset($data[$blockType]["children"]);
         }
