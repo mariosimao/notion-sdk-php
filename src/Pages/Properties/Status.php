@@ -3,7 +3,7 @@
 namespace Notion\Pages\Properties;
 
 use Notion\Common\Color;
-use Notion\Databases\Properties\StatusOption;
+use Notion\DataSources\Properties\StatusOption;
 
 /**
  * @psalm-type StatusJson = array{
@@ -14,11 +14,11 @@ use Notion\Databases\Properties\StatusOption;
  *
  * @psalm-immutable
  */
-class Status implements PropertyInterface
+final readonly class Status implements PropertyInterface
 {
     private function __construct(
-        private readonly PropertyMetadata $metadata,
-        public readonly StatusOption $option,
+        private PropertyMetadata $metadata,
+        public StatusOption $option,
     ) {
     }
 

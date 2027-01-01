@@ -3,13 +3,13 @@
 namespace Notion\Pages\Properties;
 
 /** @psalm-immutable */
-final class PropertyCollection
+final readonly class PropertyCollection
 {
     /**
      * @param array<string, PropertyInterface> $properties
      */
     private function __construct(
-        private readonly array $properties,
+        private array $properties,
     ) {
     }
 
@@ -272,6 +272,16 @@ final class PropertyCollection
     public function getUrlById(string $propertyId): Url
     {
         return $this->getTypedById($propertyId, Url::class);
+    }
+
+    public function getVerification(string $propertyName): Verification
+    {
+        return $this->getTyped($propertyName, Verification::class);
+    }
+
+    public function getVerificationById(string $propertyId): Verification
+    {
+        return $this->getTypedById($propertyId, Verification::class);
     }
 
     /**

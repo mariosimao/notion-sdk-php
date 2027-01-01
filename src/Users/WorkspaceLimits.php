@@ -9,10 +9,10 @@ namespace Notion\Users;
  *
  * @psalm-immutable
  */
-class WorkspaceLimits
+final readonly class WorkspaceLimits
 {
     private function __construct(
-        public readonly int $maxFileUploadSizeInBytes
+        public int $maxFileUploadSizeInBytes
     ) {
     }
 

@@ -2,7 +2,7 @@
 
 namespace Notion\Pages\Properties;
 
-use Notion\Databases\Properties\SelectOption;
+use Notion\DataSources\Properties\SelectOption;
 
 /**
  * @psalm-type SelectJson = array{
@@ -13,11 +13,11 @@ use Notion\Databases\Properties\SelectOption;
  *
  * @psalm-immutable
  */
-class Select implements PropertyInterface
+final readonly class Select implements PropertyInterface
 {
     private function __construct(
-        private readonly PropertyMetadata $metadata,
-        public readonly SelectOption|null $option
+        private PropertyMetadata $metadata,
+        public SelectOption|null $option
     ) {
     }
 

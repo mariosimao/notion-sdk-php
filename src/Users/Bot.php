@@ -8,14 +8,16 @@ namespace Notion\Users;
  * @psalm-type BotJson = array{
  *    object: "bot",
  *    workspace_limits: WorkspaceLimitsJson,
+ *    workspace_name?: string|null,
  * }
  *
  * @psalm-immutable
  */
-class Bot
+final readonly class Bot
 {
     private function __construct(
-        public readonly WorkspaceLimits $workspaceLimits
+        public WorkspaceLimits $workspaceLimits,
+        public string|null $workspaceName,
     ) {
     }
 
@@ -28,7 +30,7 @@ class Bot
     {
         $workspaceLimits = WorkspaceLimits::fromArray($array["workspace_limits"] ?? []);
 
-        return new self($workspaceLimits);
+        return new self($workspaceLimits, $array["workspace_name"] ?? null);
     }
 
     /** @return BotJson */
@@ -37,6 +39,7 @@ class Bot
         return [
             "object" => "bot",
             "workspace_limits" => $this->workspaceLimits->toArray(),
+            "workspace_name" => $this->workspaceName,
         ];
     }
 }

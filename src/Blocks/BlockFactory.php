@@ -2,7 +2,7 @@
 
 namespace Notion\Blocks;
 
-class BlockFactory
+final readonly class BlockFactory
 {
     /**
      * @param array{ type: string, ... } $array
@@ -12,6 +12,7 @@ class BlockFactory
         $type = $array["type"];
 
         return match ($type) {
+            BlockType::Audio->value            => Audio::fromArray($array),
             BlockType::Bookmark->value         => Bookmark::fromArray($array),
             BlockType::Breadcrumb->value       => Breadcrumb::fromArray($array),
             BlockType::BulletedListItem->value => BulletedListItem::fromArray($array),
@@ -30,11 +31,14 @@ class BlockFactory
             BlockType::Heading3->value         => Heading3::fromArray($array),
             BlockType::Image->value            => Image::fromArray($array),
             BlockType::LinkPreview->value      => LinkPreview::fromArray($array),
+            BlockType::LinkToPage->value       => LinkToPage::fromArray($array),
             BlockType::NumberedListItem->value => NumberedListItem::fromArray($array),
             BlockType::Paragraph->value        => Paragraph::fromArray($array),
             BlockType::Pdf->value              => Pdf::fromArray($array),
             BlockType::Quote->value            => Quote::fromArray($array),
+            BlockType::SyncedBlock->value      => SyncedBlock::fromArray($array),
             BlockType::TableOfContents->value  => TableOfContents::fromArray($array),
+            BlockType::Template->value         => Template::fromArray($array),
             BlockType::ToDo->value             => ToDo::fromArray($array),
             BlockType::Toggle->value           => Toggle::fromArray($array),
             BlockType::Video->value            => Video::fromArray($array),

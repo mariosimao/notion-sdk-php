@@ -2,7 +2,7 @@
 
 namespace Notion\Pages\Properties;
 
-class PropertyFactory
+final readonly class PropertyFactory
 {
     /**
      * @param array{ type: string, ... } $array
@@ -32,6 +32,7 @@ class PropertyFactory
             PropertyType::Title->value          => Title::fromArray($array),
             PropertyType::UniqueId->value       => UniqueId::fromArray($array),
             PropertyType::Url->value            => Url::fromArray($array),
+            PropertyType::Verification->value   => Verification::fromArray($array),
             default                             => Unknown::fromArray($array),
         };
     }

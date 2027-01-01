@@ -652,4 +652,29 @@ class PropertyCollectionTest extends TestCase
 
         $this->assertSame($prop, $c->getUniqueId("Name"));
     }
+
+    public function test_get_verification_by_id(): void
+    {
+        $prop = Properties\Verification::fromArray([
+            "id" => "vrfy",
+            "type" => "verification",
+            "verification" => [
+                "state" => "verified",
+                "date" => null,
+            ],
+        ]);
+
+        $c = PropertyCollection::create([ "Verification" => $prop ]);
+
+        $this->assertSame($prop, $c->getVerificationById("vrfy"));
+    }
+
+    public function test_get_verification(): void
+    {
+        $prop = Properties\Verification::createUnverified();
+
+        $c = PropertyCollection::create([ "Verification" => $prop ]);
+
+        $this->assertSame($prop, $c->getVerification("Verification"));
+    }
 }

@@ -22,6 +22,8 @@ class PageTest extends TestCase
 
         $this->assertEquals("1ce62b6f-b7f3-4201-afd0-08acb02e61c6", $page->parent->id);
         $this->assertEmpty($page->properties);
+        $this->assertNull($page->publicUrl);
+        $this->assertFalse($page->isLocked);
     }
 
     public function test_add_title(): void
@@ -100,10 +102,22 @@ class PageTest extends TestCase
         $this->assertFalse($page->inTrash);
     }
 
+    public function test_lock_and_unlock(): void
+    {
+        $page = Page::create(PageParent::workspace());
+        $this->assertFalse($page->isLocked);
+
+        $page = $page->lock();
+        $this->assertTrue($page->isLocked);
+
+        $page = $page->unlock();
+        $this->assertFalse($page->isLocked);
+    }
+
     public function test_move_page(): void
     {
         $oldParent = PageParent::page("1ce62b6f-b7f3-4201-afd0-08acb02e61c6");
-        $newParent = PageParent::database("08da99e5-f11d-4d26-827d-112a3a9bd07d");
+        $newParent = PageParent::dataSource("08da99e5-f11d-4d26-827d-112a3a9bd07d");
         $page = Page::create($oldParent)->changeParent($newParent);
 
         $this->assertSame($newParent, $page->parent);
@@ -125,7 +139,7 @@ class PageTest extends TestCase
         $page = $page->addProperty("Rating", RichTextProperty::fromString("⭐⭐⭐"));
 
         /** @psalm-suppress DeprecatedMethod */
-        $this->assertEquals(PropertyType::RichText, $page->getProprety("Rating")->metadata()->type);
+        $this->assertEquals(PropertyType::RichText, $page->getProperty("Rating")->metadata()->type);
     }
 
     public function test_replace_properties(): void
@@ -174,15 +188,31 @@ class PageTest extends TestCase
                 "page_id" => "1ce62b6f-b7f3-4201-afd0-08acb02e61c6",
             ],
             "url" => "https://notion.so/a7e80c0ba76643c3a9e921ce94595e0e",
+            "public_url" => "https://my-workspace.notion.site/a7e80c0ba76643c3a9e921ce94595e0e",
+            "is_locked" => true,
         ];
         $page = Page::fromArray($array);
 
-        $outArray = $array;
-        unset($outArray["parent"]["type"]);
-
-        $this->assertSame($outArray, $page->toArray());
+        $this->assertSame($array, $page->toArray());
+        $this->assertTrue($page->isLocked);
         $this->assertSame("a7e80c0b-a766-43c3-a9e9-21ce94595e0e", $page->id);
         $this->assertSame("https://notion.so/a7e80c0ba76643c3a9e921ce94595e0e", $page->url);
+        $transformed = $page
+            ->delete()
+            ->restore()
+            ->changeIcon(Emoji::fromString("⭐"))
+            ->removeIcon()
+            ->changeCover(File::createExternal("https://my-site.com/image.png"))
+            ->removeCover()
+            ->addProperty("Description", RichTextProperty::fromString("Description"))
+            ->changeProperties([])
+            ->changeTitle("New title")
+            ->changeParent(PageParent::page("1ce62b6f-b7f3-4201-afd0-08acb02e61c6"));
+        $this->assertSame(
+            "https://my-workspace.notion.site/a7e80c0ba76643c3a9e921ce94595e0e",
+            $transformed->lock()->unlock()->publicUrl,
+        );
+        $this->assertTrue($transformed->isLocked);
         $this->assertEquals(
             "2020-12-08T12:00:00.000000Z",
             $page->createdTime->format(Date::FORMAT),
@@ -215,6 +245,8 @@ class PageTest extends TestCase
         ];
         $page = Page::fromArray($array);
 
+        $this->assertNull($page->publicUrl);
+        $this->assertFalse($page->isLocked);
         if ($page->icon?->isEmoji()) {
             $this->assertEquals("⭐", $page->icon->emoji?->emoji);
         }
@@ -247,5 +279,57 @@ class PageTest extends TestCase
             $this->assertEquals("https://my-site.com/image.png", $page->icon->file?->url);
         }
         $this->assertTrue($page->icon?->isFile());
+    }
+
+    public function test_create_has_no_creator_and_editor(): void
+    {
+        $page = Page::create(PageParent::page("1ce62b6f-b7f3-4201-afd0-08acb02e61c6"));
+
+        $this->assertNull($page->createdBy);
+        $this->assertNull($page->lastEditedBy);
+        $this->assertArrayNotHasKey("created_by", $page->toArray());
+        $this->assertArrayNotHasKey("last_edited_by", $page->toArray());
+    }
+
+    public function test_creator_and_editor(): void
+    {
+        $array = [
+            "object" => "page",
+            "id" => "a7e80c0b-a766-43c3-a9e9-21ce94595e0e",
+            "created_time" => "2020-12-08T12:00:00.000000Z",
+            "last_edited_time" => "2020-12-08T12:00:00.000000Z",
+            "in_trash" => false,
+            "icon" => null,
+            "cover" => null,
+            "properties" => [],
+            "parent" => [
+                "type" => "page_id",
+                "page_id" => "1ce62b6f-b7f3-4201-afd0-08acb02e61c6",
+            ],
+            "url" => "https://notion.so/a7e80c0ba76643c3a9e921ce94595e0e",
+            "public_url" => null,
+            "is_locked" => false,
+            "created_by" => [ "object" => "user", "id" => "creator-id" ],
+            "last_edited_by" => [ "object" => "user", "id" => "editor-id" ],
+        ];
+
+        $page = Page::fromArray($array);
+        $transformed = $page
+            ->delete()
+            ->restore()
+            ->changeIcon(Emoji::fromString("⭐"))
+            ->removeIcon()
+            ->changeCover(File::createExternal("https://my-site.com/image.png"))
+            ->removeCover()
+            ->addProperty("Description", RichTextProperty::fromString("Description"))
+            ->changeProperties([])
+            ->changeTitle("Title")
+            ->changeParent(PageParent::page("1ce62b6f-b7f3-4201-afd0-08acb02e61c6"))
+            ->lock()
+            ->unlock();
+
+        $this->assertSame($array, $page->toArray());
+        $this->assertSame("creator-id", $transformed->createdBy?->id);
+        $this->assertSame("editor-id", $transformed->lastEditedBy?->id);
     }
 }

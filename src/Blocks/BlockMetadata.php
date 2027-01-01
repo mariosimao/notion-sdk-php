@@ -5,29 +5,39 @@ namespace Notion\Blocks;
 use DateTimeImmutable;
 use Notion\Exceptions\BlockException;
 use Notion\Common\Date;
+use Notion\Users\User;
 
 /**
+ * @psalm-import-type BlockParentJson from BlockParent
+ * @psalm-import-type UserJson from \Notion\Users\User
+ *
  * @psalm-type BlockMetadataJson = array{
  *      type: string,
  *      id: string,
  *      created_time: string,
  *      last_edited_time: string,
+ *      created_by?: UserJson,
+ *      last_edited_by?: UserJson,
  *      in_trash: bool,
  *      has_children: bool,
+ *      parent?: BlockParentJson,
  * }
  *
  * @psalm-immutable
  */
-class BlockMetadata
+final readonly class BlockMetadata
 {
     private function __construct(
-        public readonly string $id,
-        public readonly DateTimeImmutable $createdTime,
-        public readonly DateTimeImmutable $lastEditedTime,
-        public readonly bool $inTrash,
-        public readonly bool $hasChildren,
-        public readonly BlockType $type,
-        private readonly string|null $unknownType = null
+        public string $id,
+        public DateTimeImmutable $createdTime,
+        public DateTimeImmutable $lastEditedTime,
+        public User|null $createdBy,
+        public User|null $lastEditedBy,
+        public bool $inTrash,
+        public bool $hasChildren,
+        public BlockType $type,
+        public BlockParent|null $parent,
+        private string|null $unknownType = null
     ) {
         /** @psalm-suppress DeprecatedProperty */
         $this->archived = $inTrash;
@@ -37,14 +47,14 @@ class BlockMetadata
      * @deprecated 1.17.0 Use `$inTrash` instead.
      * @codeCoverageIgnore
      */
-    public readonly bool $archived;
+    public bool $archived;
 
     /** @internal */
     public static function create(BlockType $type): self
     {
         $now = new DateTimeImmutable("now");
 
-        return new self("", $now, $now, false, false, $type);
+        return new self("", $now, $now, null, null, false, false, $type, null);
     }
 
     /**
@@ -60,9 +70,12 @@ class BlockMetadata
             $array["id"],
             new DateTimeImmutable($array["created_time"]),
             new DateTimeImmutable($array["last_edited_time"]),
+            isset($array["created_by"]) ? User::fromArray($array["created_by"]) : null,
+            isset($array["last_edited_by"]) ? User::fromArray($array["last_edited_by"]) : null,
             $array["in_trash"],
             $array["has_children"],
             $type,
+            isset($array["parent"]) ? BlockParent::fromArray($array["parent"]) : null,
             $type === BlockType::Unknown ? $array["type"] : null,
         );
     }
@@ -85,6 +98,18 @@ class BlockMetadata
             $array["id"] = $this->id;
         }
 
+        if ($this->createdBy !== null) {
+            $array["created_by"] = $this->createdBy->toArray();
+        }
+
+        if ($this->lastEditedBy !== null) {
+            $array["last_edited_by"] = $this->lastEditedBy->toArray();
+        }
+
+        if ($this->parent !== null) {
+            $array["parent"] = $this->parent->toArray();
+        }
+
         return $array;
     }
 
@@ -95,9 +120,13 @@ class BlockMetadata
             $this->id,
             $this->createdTime,
             new DateTimeImmutable("now"),
+            $this->createdBy,
+            $this->lastEditedBy,
             true,
             $this->hasChildren,
             $this->type,
+            $this->parent,
+            $this->unknownType,
         );
     }
 
@@ -108,9 +137,13 @@ class BlockMetadata
             $this->id,
             $this->createdTime,
             new DateTimeImmutable("now"),
+            $this->createdBy,
+            $this->lastEditedBy,
             false,
             $this->hasChildren,
             $this->type,
+            $this->parent,
+            $this->unknownType,
         );
     }
 
@@ -121,9 +154,13 @@ class BlockMetadata
             $this->id,
             $this->createdTime,
             new DateTimeImmutable("now"),
+            $this->createdBy,
+            $this->lastEditedBy,
             $this->inTrash,
             $hasChildren,
             $this->type,
+            $this->parent,
+            $this->unknownType,
         );
     }
 
@@ -133,9 +170,13 @@ class BlockMetadata
             $this->id,
             $this->createdTime,
             new DateTimeImmutable("now"),
+            $this->createdBy,
+            $this->lastEditedBy,
             $this->inTrash,
             $this->hasChildren,
             $this->type,
+            $this->parent,
+            $this->unknownType,
         );
     }
 

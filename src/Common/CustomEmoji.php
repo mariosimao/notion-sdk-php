@@ -7,12 +7,12 @@ namespace Notion\Common;
  *
  * @psalm-immutable
  */
-class CustomEmoji
+final readonly class CustomEmoji
 {
     private function __construct(
-        public readonly string $id,
-        public readonly string $name,
-        public readonly string $url,
+        public string $id,
+        public string $name,
+        public string $url,
     ) {
     }
 

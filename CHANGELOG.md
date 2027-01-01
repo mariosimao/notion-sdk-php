@@ -6,6 +6,112 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Support the markdown content API with `Pages\Client::createFromMarkdown()`, `findMarkdown()`, `updateMarkdown()`, and `Notion\Pages\Markdown` models (#470).
+- Support Notion's retry policy with `Notion\RetryPolicy`, `Configuration::changeRetryPolicy()`, and `Configuration::disableRetries()` (#469).
+- Support integration webhooks with typed event payloads and signature verification (#463).
+- Support positioning a newly created page with `Notion\Pages\PagePosition` and `Pages\Client::create()` (#467).
+- Support data source templates and content erasure with `DataSources\Client::listTemplates()`, `Notion\Pages\PageTemplate`, `Pages\Client::create()`, and `Pages\Client::update()` (#468).
+- Support moving a page to a new page or data source parent with `Pages\Client::move()` (#466).
+- Support page and database locking with `$isLocked`, `lock()`, and `unlock()` on `Page` and `Database` (#465).
+- Support verification page properties for wiki databases (#461).
+- Support public URLs on pages, databases, and data sources with nullable `$publicUrl` (#460).
+- Support `filter_properties` when retrieving pages and querying data sources (#457).
+- Support block parent metadata with `Notion\Blocks\BlockParent` and `BlockMetadata::$parent` (#453).
+- Support moving a data source to another database with `Notion\DataSources\Client::move()` (#464).
+  - The returned `DataSource` includes the updated `parent` and `databaseParent` metadata.
+- Support the Peruvian sol number format (#458).
+  - New `Notion\DataSources\Properties\NumberFormat::PeruvianSol` enum case, mapped to `peruvian_sol`.
+- Add `NumberFormat::AustralianDollar` (`australian_dollar`) number format (#462).
+- Support `has_more` on relation page properties (#455).
+  - `Notion\Pages\Properties\Relation::$hasMore` is `true` when the retrieve-page response omitted references beyond its 25-item limit. Use `Pages\Client::findProperty()` to retrieve the full relation.
+  - `addRelation()` and `removeRelation()` preserve `hasMore`; `create()` and `changeRelations()` set it to `false`.
+  - `has_more` is response-only and is not sent in request payloads.
+- Support bot workspace names (#454).
+  - New nullable `Notion\Users\Bot::$workspaceName` property, parsed from and serialized to `workspace_name`.
+  - It holds the owning workspace name for workspace-owned bots and is `null` for user-owned bots.
+- Support appending blocks after a sibling block with the optional `$after` argument of `Blocks\Client::append()` (#459).
+- Support the Singapore dollar number format (#456).
+  - New `Notion\DataSources\Properties\NumberFormat::SingaporeDollar` enum case, mapped to `singapore_dollar`.
+- Support creator and editor metadata (#452).
+  - `BlockMetadata`, `Page`, `Database` and `DataSource` expose `createdBy` and `lastEditedBy` as `Notion\Users\User|null` (partial users with only `id` populated).
+  - Both are `null` for objects created locally with `create()` until they are saved to Notion, and are preserved by all immutable transformations.
+  - Both are read-only and never sent in create or update requests.
+- Support named IANA time zones in date values (#451).
+  - Add `timeZone` property and support to `Notion\Common\Date`.
+  - Add `timeZone()` and `hasTimeZone()` to `Notion\Pages\Properties\Date` and `Notion\Pages\PropertyItems\DatePropertyItem`.
+  - Add `changeTimeZone()` and `removeTimeZone()` methods to `Notion\Common\Date` and `Notion\Pages\Properties\Date`.
+  - Add optional `$timeZone` parameter to `Date::create()`, `Date::createRange()`, `Date::now()`, `Notion\Pages\Properties\Date::create()`, and `Notion\Pages\Properties\Date::createRange()`.
+  - Automatically format dates without UTC offset when an explicit named time zone is provided, preserving the distinction between an explicit IANA zone and a UTC offset.
+- Support template blocks (#450).
+- Support synced blocks (#449).
+- Support link to page blocks (#448).
+- Support link preview and template mentions in rich text (#447).
+- Support retrieving individual page properties (#446).
+- Support rollup data source properties (#445).
+- Support audio blocks (#444).
+- Add typed `Authentication` client and models for public OAuth integrations (#443).
+- Add `Notion\DataSources\Query\RelativeDate` enum for relative date filter conditions (#199).
+  - Supported relative dates: `Today`, `Tomorrow`, `Yesterday`, `OneWeekAgo`, `OneWeekFromNow`, `OneMonthAgo`, and `OneMonthFromNow`.
+  - `DateFilter` methods `equals()`, `before()`, `after()`, `onOrBefore()`, and `onOrAfter()` accept `RelativeDate` instances in addition to `DateTimeImmutable`.
+
+### Changed
+- **[BREAKING]** Replace conflict-only retries with `Notion\RetryPolicy` (#469).
+  - Removed `Configuration::enableRetryOnConflict()`, `Configuration::disableRetryOnConflict()`, `Configuration::$retryOnConflict`, and `Configuration::$retryOnConflictAttempts` in favor of `Configuration::$retryPolicy`.
+  - Default retries changed from `3` to `2`, and retries now wait between attempts (`Retry-After` or exponential backoff with jitter).
+  - Removed the `$currentAttempt` parameter from `Notion\Infrastructure\Http::sendRequest()`.
+  - **Migration instructions:**
+    - Change `$config->enableRetryOnConflict(3)` to `$config->changeRetryPolicy(RetryPolicy::create(maxRetries: 3))`.
+    - Change `$config->disableRetryOnConflict()` to `$config->disableRetries()`.
+    - Change reads of `$config->retryOnConflictAttempts` to `$config->retryPolicy->maxRetries`, and `$config->retryOnConflict` to `$config->retryPolicy->maxRetries > 0`.
+    - To keep the previous default of 3 retries, use `$config->changeRetryPolicy(RetryPolicy::create(maxRetries: 3))`.
+- `Pages\Client::create()` omits `children` when no content is provided (#468).
+- **[BREAKING]** `verification` page properties are no longer parsed as `Notion\Pages\Properties\Unknown` (#461).
+  - `Page::getProperty()` and `PropertyFactory::fromArray()` now return `Notion\Pages\Properties\Verification` (`PropertyType::Verification`), and `Pages\Client::findProperty()` / `PropertyItemFactory::fromArray()` now return `Notion\Pages\PropertyItems\VerificationPropertyItem` instead of `UnknownPropertyItem`.
+  - **Migration instructions:**
+    - Replace `instanceof Unknown` / `instanceof UnknownPropertyItem` checks and raw `toArray()["verification"]` access with the typed `Verification` / `VerificationPropertyItem` models, e.g. `$page->properties()->getVerification("Verification")->isVerified()`.
+- **[BREAKING]** Change `DateFilter` value from `string` to `DateTimeImmutable|RelativeDate` and remove `array` type (#199).
+  - `DateFilter` methods `equals()`, `before()`, `after()`, `onOrBefore()`, and `onOrAfter()` now accept `DateTimeImmutable|RelativeDate` instead of a raw `string`.
+  - Removed `array` from the allowed types of the internal `$value` property and `value()` return type hint, which is now `DateTimeImmutable|RelativeDate|bool|stdClass`.
+  - Date values are formatted as ISO 8601 strings (for `DateTimeImmutable`) or relative date strings (for `RelativeDate`) when converting queries with `toArray()`.
+  - **Migration instructions:**
+    - Pass `DateTimeImmutable` or `RelativeDate` instances to `DateFilter` filter methods instead of string representations:
+      - Change `DateFilter::property("Due date")->before("2024-01-01")` to `DateFilter::property("Due date")->before(new DateTimeImmutable("2024-01-01"))`
+      - Change `DateFilter::property("Release date")->onOrAfter("today")` to `DateFilter::property("Release date")->onOrAfter(RelativeDate::Today)`
+- **[BREAKING]** Move block-specific exceptions to `Notion\Exceptions\BlockException` namespace (#181).
+  - `HeadingException`, `ColumnException`, and `ColumnListException` were moved from `src/Exceptions/` to `src/Exceptions/BlockException/`.
+  - Their namespaces have changed from `Notion\Exceptions` to `Notion\Exceptions\BlockException`.
+  - The base exception class `BlockException` remains at `Notion\Exceptions\BlockException`.
+  - **Migration instructions:**
+    - Update `use` statements:
+      - Change `use Notion\Exceptions\HeadingException;` to `use Notion\Exceptions\BlockException\HeadingException;`
+      - Change `use Notion\Exceptions\ColumnException;` to `use Notion\Exceptions\BlockException\ColumnException;`
+      - Change `use Notion\Exceptions\ColumnListException;` to `use Notion\Exceptions\BlockException\ColumnListException;`
+    - Catching the base exception `Notion\Exceptions\BlockException` or `Notion\Exceptions\NotionException` continues to work without changes.
+- **[BREAKING]** Turn SDK classes `readonly` (#180).
+  - All non-exception classes across the SDK are now declared `readonly`.
+  - Properties can no longer be modified after initialization, dynamic properties cannot be created on instances, and non-readonly classes cannot extend them.
+  - Redundant `readonly` modifiers on individual properties have been removed in favor of class-level immutability.
+  - **Migration instructions:**
+    - Ensure your application does not attempt to assign dynamic properties to SDK objects.
+    - If you are extending any classes (already restricted by `final` in #176), use composition instead.
+- **[BREAKING]** Require PHP >= 8.3 and < 9.0 (#507).
+  - Support for PHP 8.1 and PHP 8.2 has been dropped.
+  - **Migration instructions:**
+    - Upgrade your PHP runtime to PHP 8.3, 8.4 or 8.5 before installing or updating to this version of the SDK.
+- **[BREAKING]** Most classes across the SDK are now declared `final` (#176).
+  - Classes can no longer be extended via inheritance. Only the base exception classes (`NotionException`, `ApiException`, and `BlockException`) remain open for extension.
+  - **Migration instructions:**
+    - If you extended concrete SDK classes (e.g., `Page`, `Block`, `Client`, `RichText`, etc.) to override or add behavior, refactor your code to use **composition** instead of inheritance (e.g., wrap the SDK instance in your own service or decorator class).
+    - If you mocked concrete SDK classes in unit tests, refactor test suites to mock interfaces (such as PSR-18 `ClientInterface`, PSR-17 factories, `BlockInterface`, `PropertyInterface`) or use real instances with HTTP mock handlers (`MockHandler`) or integration tests.
+
+### Fixed
+- `DataSource::archive()`, `restore()` and `delete()` no longer drop `databaseParent` (#452).
+- Transformations on blocks of unknown type no longer lose the original type name (#452).
+
+### Security
+- Encode URL path segments and reject dot segments (`.` / `..`) to prevent cross-resource path traversal (#583).
+
 ## [1.17.2] 2027-01-01
 
 ### Security

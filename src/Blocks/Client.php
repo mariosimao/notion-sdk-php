@@ -6,13 +6,13 @@ use Notion\Blocks\BlockInterface;
 use Notion\Configuration;
 use Notion\Infrastructure\Http;
 
-class Client
+final readonly class Client
 {
     /**
      * @internal Use `\Notion\Notion::blocks()` instead
      */
     public function __construct(
-        private readonly Configuration $config,
+        private Configuration $config,
     ) {
     }
 
@@ -63,14 +63,22 @@ class Client
 
     /**
      * @param BlockInterface[] $blocks
+     * @param string|null $after ID of an existing child block after which the new blocks are inserted
      *
      * @return BlockInterface[] Newly created blocks
      */
-    public function append(string $blockId, array $blocks): array
+    public function append(string $blockId, array $blocks, string|null $after = null): array
     {
-        $data = json_encode([
-            "children" => array_map(fn(BlockInterface $b) => $b->toArray(), $blocks),
-        ]);
+        $payload = [
+            "children" => array_map(
+                fn(BlockInterface $b) => self::stripReadOnlyFields($b->toArray()),
+                $blocks,
+            ),
+        ];
+        if ($after !== null) {
+            $payload["after"] = $after;
+        }
+        $data = json_encode($payload);
 
         $blockId = Http::encodePathSegment($blockId);
         $url = "https://api.notion.com/v1/blocks/{$blockId}/children";
@@ -99,7 +107,10 @@ class Client
         unset($data["id"]);
         unset($data["created_time"]);
         unset($data["last_edited_time"]);
+        unset($data["created_by"]);
+        unset($data["last_edited_by"]);
         unset($data["has_children"]);
+        unset($data["parent"]);
         if (is_array($data[$blockType])) {
             unset($data[$blockType]["children"]);
         }
@@ -131,5 +142,29 @@ class Client
         $body = Http::sendRequest($request, $this->config);
 
         return BlockFactory::fromArray($body);
+    }
+
+    /** @internal */
+    public static function stripReadOnlyFields(array $block): array
+    {
+        unset($block["id"], $block["created_by"], $block["last_edited_by"], $block["parent"]);
+
+        if (isset($block["type"]) && is_string($block["type"])) {
+            $type = $block["type"];
+            if (isset($block[$type]) && is_array($block[$type])) {
+                $typeData = $block[$type];
+                if (isset($typeData["children"]) && is_array($typeData["children"])) {
+                    /** @var list<array> $rawChildren */
+                    $rawChildren = $typeData["children"];
+                    $typeData["children"] = array_map(
+                        fn(array $child): array => self::stripReadOnlyFields($child),
+                        $rawChildren,
+                    );
+                    $block[$type] = $typeData;
+                }
+            }
+        }
+
+        return $block;
     }
 }

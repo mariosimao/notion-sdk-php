@@ -2,9 +2,11 @@
 
 namespace Notion;
 
+use Notion\Authentication\Client as AuthenticationClient;
 use Notion\Blocks\Client as BlocksClient;
 use Notion\Comments\Client as CommentsClient;
 use Notion\Databases\Client as DatabasesClient;
+use Notion\DataSources\Client as DataSourcesClient;
 use Notion\Pages\Client as PagesClient;
 use Notion\Search\Client as SearchClient;
 use Notion\Users\Client as UsersClient;
@@ -12,12 +14,12 @@ use Notion\FileUploads\Client as FileUploadsClient;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 
-class Notion
+final readonly class Notion
 {
-    public const API_VERSION = "2022-06-28";
+    public const API_VERSION = "2025-09-03";
 
     private function __construct(
-        private readonly Configuration $configuration,
+        private Configuration $configuration,
     ) {
     }
 
@@ -62,6 +64,11 @@ class Notion
         return new DatabasesClient($this->configuration);
     }
 
+    public function dataSources(): DataSourcesClient
+    {
+        return new DataSourcesClient($this->configuration);
+    }
+
     public function blocks(): BlocksClient
     {
         return new BlocksClient($this->configuration);
@@ -80,5 +87,10 @@ class Notion
     public function fileUploads(): FileUploadsClient
     {
         return new FileUploadsClient($this->configuration);
+    }
+
+    public function authentication(string $clientId, string $clientSecret): AuthenticationClient
+    {
+        return new AuthenticationClient($this->configuration, $clientId, $clientSecret);
     }
 }

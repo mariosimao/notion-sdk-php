@@ -2,7 +2,7 @@
 
 namespace Notion\Blocks;
 
-use Notion\Exceptions\ColumnListException;
+use Notion\Exceptions\BlockException\ColumnListException;
 
 /**
  * @psalm-import-type BlockMetadataJson from BlockMetadata
@@ -15,12 +15,12 @@ use Notion\Exceptions\ColumnListException;
  *
  * @psalm-immutable
  */
-class ColumnList implements BlockInterface
+final readonly class ColumnList implements BlockInterface
 {
     /** @param Column[] $columns */
     private function __construct(
-        private readonly BlockMetadata $metadata,
-        public readonly array $columns,
+        private BlockMetadata $metadata,
+        public array $columns,
     ) {
         $metadata->checkType(BlockType::ColumnList);
     }

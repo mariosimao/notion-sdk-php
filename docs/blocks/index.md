@@ -15,8 +15,22 @@ $p = Paragraph::fromString("Simple paragraph.");
 $p->metadata()->id;                              // a9f03ee5...
 $p->metadata()->createdTime->format("Y-m-d");    // 2022-07-01
 $p->metadata()->lastEditedTime->format("Y-m-d"); // 2022-07-01
+$p->metadata()->createdBy?->id;                  // 6794760a... (null until saved)
+$p->metadata()->lastEditedBy?->id;               // 6794760a... (null until saved)
 $p->metadata()->inTrash;                         // false
 $p->metadata()->hasChildren;                     // false
+```
+
+Blocks retrieved from the API also expose their direct parent. Blocks created
+locally have a `null` parent until they are sent to Notion.
+
+```php
+$block = $notion->blocks()->find($blockId);
+
+$parent = $block->metadata()->parent; // instance of Notion\Blocks\BlockParent
+$parent->type;      // BlockParentType::Block (enum)
+$parent->id;        // 7d50a184...
+$parent->isBlock(); // true
 ```
 
 ## Children
@@ -45,6 +59,7 @@ $p = $p->changeChildren();
 
 | Block                                  | Support children |
 |----------------------------------------|:----------------:|
+| [Audio](./Audio.md)                     | ❌              |
 | [Bookmark](./Bookmark)                 | ❌              |
 | [Breadcrumb](./Breadcrumb)             | ❌              |
 | [BulletedListItem](./BulletedListItem) | ✔               |
@@ -63,11 +78,14 @@ $p = $p->changeChildren();
 | [Heading3](./Heading)                  | ✔               |
 | [Image](./Image)                       | ❌              |
 | [LinkPreview](./LinkPreview)           | ❌              |
+| [LinkToPage](./LinkToPage.md)           | ❌              |
 | [NumberedListItem](./NumberedListItem) | ✔               |
 | [Paragraph](./Paragraph)               | ✔               |
 | [PDF](./Pdf.md)                        | ❌              |
 | [Quote](./Quote.md)                    | ✔               |
+| [SyncedBlock](./SyncedBlock.md)         | ✔ (original)   |
 | TableOfContents                        | ❌              |
+| [Template](./Template.md)              | ✔               |
 | ToDo                                   | ✔               |
 | Toggle                                 | ✔               |
 | Video                                  | ❌              |

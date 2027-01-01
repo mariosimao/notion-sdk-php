@@ -11,43 +11,53 @@ use Notion\Pages\Properties\PropertyCollection;
 use Notion\Pages\Properties\PropertyFactory;
 use Notion\Pages\Properties\PropertyInterface;
 use Notion\Pages\Properties\Title;
+use Notion\Users\User;
 
 /**
  * @psalm-import-type EmojiJson from \Notion\Common\Emoji
  * @psalm-import-type FileJson from \Notion\Common\File
  * @psalm-import-type PropertyMetadataJson from \Notion\Pages\Properties\PropertyMetadata
  * @psalm-import-type PageParentJson from PageParent
+ * @psalm-import-type UserJson from \Notion\Users\User
  *
  * @psalm-type PageJson = array{
  *      object: "page",
  *      id: string,
  *      created_time: string,
  *      last_edited_time: string,
+ *      created_by?: UserJson,
+ *      last_edited_by?: UserJson,
  *      in_trash: bool,
  *      icon: EmojiJson|FileJson|null,
  *      cover: FileJson|null,
  *      properties: array<string, PropertyMetadataJson>,
  *      parent: PageParentJson,
  *      url: string,
+ *      public_url?: string|null,
+ *      is_locked?: bool,
  * }
  *
  * @psalm-immutable
  */
-class Page
+final readonly class Page
 {
     /**
      * @param array<string, PropertyInterface> $properties
      */
     private function __construct(
-        public readonly string $id,
-        public readonly DateTimeImmutable $createdTime,
-        public readonly DateTimeImmutable $lastEditedTime,
-        public readonly bool $inTrash,
-        public readonly Icon|null $icon,
-        public readonly File|null $cover,
-        public readonly array $properties,
-        public readonly PageParent $parent,
-        public readonly string $url
+        public string $id,
+        public DateTimeImmutable $createdTime,
+        public DateTimeImmutable $lastEditedTime,
+        public User|null $createdBy,
+        public User|null $lastEditedBy,
+        public bool $inTrash,
+        public Icon|null $icon,
+        public File|null $cover,
+        public array $properties,
+        public PageParent $parent,
+        public string $url,
+        public string|null $publicUrl,
+        public bool $isLocked,
     ) {
         /** @psalm-suppress DeprecatedProperty */
         $this->archived = $inTrash;
@@ -57,13 +67,13 @@ class Page
      * @deprecated 1.17.0 Use `$inTrash` instead.
      * @codeCoverageIgnore
      */
-    public readonly bool $archived;
+    public bool $archived;
 
     public static function create(PageParent $parent): self
     {
         $now = new DateTimeImmutable("now");
 
-        return new self("", $now, $now, false, null, null, [], $parent, "");
+        return new self("", $now, $now, null, null, false, null, null, [], $parent, "", null, false);
     }
 
 
@@ -105,18 +115,22 @@ class Page
             $array["id"],
             new DateTimeImmutable($array["created_time"]),
             new DateTimeImmutable($array["last_edited_time"]),
+            isset($array["created_by"]) ? User::fromArray($array["created_by"]) : null,
+            isset($array["last_edited_by"]) ? User::fromArray($array["last_edited_by"]) : null,
             $array["in_trash"],
             $icon,
             $cover,
             $properties,
             $parent,
             $array["url"],
+            $array["public_url"] ?? null,
+            $array["is_locked"] ?? false,
         );
     }
 
     public function toArray(): array
     {
-        return [
+        $array = [
             "object"           => "page",
             "id"               => $this->id,
             "created_time"     => $this->createdTime->format(Date::FORMAT),
@@ -127,7 +141,19 @@ class Page
             "properties"       => array_map(fn($p) => $p->toArray(), $this->properties),
             "parent"           => $this->parent->toArray(),
             "url"              => $this->url,
+            "public_url"       => $this->publicUrl,
+            "is_locked"        => $this->isLocked,
         ];
+
+        if ($this->createdBy !== null) {
+            $array["created_by"] = $this->createdBy->toArray();
+        }
+
+        if ($this->lastEditedBy !== null) {
+            $array["last_edited_by"] = $this->lastEditedBy->toArray();
+        }
+
+        return $array;
     }
 
     /**
@@ -144,12 +170,16 @@ class Page
             $this->id,
             $this->createdTime,
             $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
             true,
             $this->icon,
             $this->cover,
             $this->properties,
             $this->parent,
             $this->url,
+            $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -168,12 +198,16 @@ class Page
             $this->id,
             $this->createdTime,
             $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
             false,
             $this->icon,
             $this->cover,
             $this->properties,
             $this->parent,
             $this->url,
+            $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -200,12 +234,16 @@ class Page
             $this->id,
             $this->createdTime,
             $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
             $this->inTrash,
             $icon,
             $this->cover,
             $this->properties,
             $this->parent,
             $this->url,
+            $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -215,12 +253,16 @@ class Page
             $this->id,
             $this->createdTime,
             $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
             $this->inTrash,
             null,
             $this->cover,
             $this->properties,
             $this->parent,
             $this->url,
+            $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -230,12 +272,16 @@ class Page
             $this->id,
             $this->createdTime,
             $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
             $this->inTrash,
             $this->icon,
             $cover,
             $this->properties,
             $this->parent,
             $this->url,
+            $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -245,12 +291,16 @@ class Page
             $this->id,
             $this->createdTime,
             $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
             $this->inTrash,
             $this->icon,
             null,
             $this->properties,
             $this->parent,
             $this->url,
+            $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -264,24 +314,22 @@ class Page
         return $this->properties()->get($propertyName);
     }
 
-    /** @deprecated 1.4.0 Typo. Use `getProperty()` instead. */
-    public function getProprety(string $propertyName): PropertyInterface
-    {
-        return $this->getProperty($propertyName);
-    }
-
     public function addProperty(string $name, PropertyInterface $property): self
     {
         return new self(
             $this->id,
             $this->createdTime,
             $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
             $this->inTrash,
             $this->icon,
             $this->cover,
             $this->properties()->add($name, $property)->getAll(),
             $this->parent,
             $this->url,
+            $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -292,12 +340,16 @@ class Page
             $this->id,
             $this->createdTime,
             $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
             $this->inTrash,
             $this->icon,
             $this->cover,
             PropertyCollection::create($properties)->getAll(),
             $this->parent,
             $this->url,
+            $this->publicUrl,
+            $this->isLocked,
         );
     }
 
@@ -320,12 +372,54 @@ class Page
             $this->id,
             $this->createdTime,
             $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
             $this->inTrash,
             $this->icon,
             $this->cover,
             $this->properties,
             $parent,
             $this->url,
+            $this->publicUrl,
+            $this->isLocked,
+        );
+    }
+
+    public function lock(): self
+    {
+        return new self(
+            $this->id,
+            $this->createdTime,
+            $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
+            $this->inTrash,
+            $this->icon,
+            $this->cover,
+            $this->properties,
+            $this->parent,
+            $this->url,
+            $this->publicUrl,
+            true,
+        );
+    }
+
+    public function unlock(): self
+    {
+        return new self(
+            $this->id,
+            $this->createdTime,
+            $this->lastEditedTime,
+            $this->createdBy,
+            $this->lastEditedBy,
+            $this->inTrash,
+            $this->icon,
+            $this->cover,
+            $this->properties,
+            $this->parent,
+            $this->url,
+            $this->publicUrl,
+            false,
         );
     }
 }

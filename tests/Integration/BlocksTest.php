@@ -2,6 +2,8 @@
 
 namespace Notion\Test\Integration;
 
+use Notion\Blocks\Audio;
+use Notion\Blocks\BlockInterface;
 use Notion\Blocks\BlockType;
 use Notion\Blocks\Bookmark;
 use Notion\Blocks\Breadcrumb;
@@ -16,8 +18,10 @@ use Notion\Blocks\EquationBlock;
 use Notion\Blocks\Heading1;
 use Notion\Blocks\Heading2;
 use Notion\Blocks\Heading3;
+use Notion\Blocks\LinkToPage;
 use Notion\Blocks\NumberedListItem;
 use Notion\Blocks\Paragraph;
+use Notion\Blocks\SyncedBlock;
 use Notion\Blocks\TableOfContents;
 use Notion\Blocks\ToDo;
 use Notion\Blocks\Toggle;
@@ -56,7 +60,11 @@ class BlocksTest extends TestCase
             TableOfContents::create(),
             ToDo::fromString("To do item"),
             Toggle::fromString("Toggle"),
+            LinkToPage::page(Helper::testPageId()),
+            SyncedBlock::createOriginal(Paragraph::fromString("Synced block content")),
+            // TODO: Template
             // TODO: Video
+            // TODO: Audio
             ColumnList::create(
                 Column::create(Paragraph::fromString("Paragraph")),
                 Column::create(Paragraph::fromString("Paragraph")),
@@ -72,6 +80,15 @@ class BlocksTest extends TestCase
         }
 
         $client->pages()->delete($newPage);
+
+        $columnList = end($newPageContent);
+        $this->assertInstanceOf(ColumnList::class, $columnList);
+        $this->assertTrue($columnList->metadata()->parent?->isPage());
+        $this->assertSame($newPage->id, $columnList->metadata()->parent->id);
+
+        $column = $columnList->columns[0];
+        $this->assertTrue($column->metadata()->parent?->isBlock());
+        $this->assertSame($columnList->metadata()->id, $column->metadata()->parent->id);
     }
 
     public function test_find_block(): void
@@ -92,6 +109,8 @@ class BlocksTest extends TestCase
         $client->pages()->delete($newPage);
 
         $this->assertSame(BlockType::Heading1, $block->metadata()->type);
+        $this->assertTrue($block->metadata()->parent?->isPage());
+        $this->assertSame($newPage->id, $block->metadata()->parent->id);
     }
 
     public function test_find_inexistent_block(): void
@@ -147,15 +166,122 @@ class BlocksTest extends TestCase
     {
         $client = Helper::client();
 
-        $blocks = $client->blocks()->append(Helper::testPageId(), [
+        $page = $client->pages()->create(Helper::newPage()->changeTitle("Blocks test"));
+
+        $blocks = $client->blocks()->append($page->id, [
             Paragraph::fromString("This is a simple paragraph"),
+        ]);
+
+        $client->pages()->delete($page);
+
+        $this->assertSame(BlockType::Paragraph, $blocks[0]->metadata()->type);
+    }
+
+    public function test_add_block_after_sibling(): void
+    {
+        $client = Helper::client();
+        $page = Helper::newPage()->changeTitle("Blocks test");
+
+        $newPage = $client->pages()->create($page, [
+            Paragraph::fromString("First"),
+            Paragraph::fromString("Last"),
+        ]);
+
+        $children = $client->blocks()->findChildren($newPage->id);
+
+        $client->blocks()->append(
+            $newPage->id,
+            [Paragraph::fromString("Middle")],
+            $children[0]->metadata()->id,
+        );
+
+        $childrenAfterAppend = $client->blocks()->findChildren($newPage->id);
+
+        $client->pages()->delete($newPage);
+
+        $texts = array_map(
+            function (BlockInterface $block): string {
+                $this->assertInstanceOf(Paragraph::class, $block);
+                return $block->toString();
+            },
+            $childrenAfterAppend,
+        );
+
+        $this->assertSame(["First", "Middle", "Last"], $texts);
+    }
+
+    public function test_add_block_after_inexistent_sibling(): void
+    {
+        $client = Helper::client();
+
+        $this->expectException(ApiException::class);
+        $client->blocks()->append(
+            Helper::testPageId(),
+            [Paragraph::fromString("This is a simple paragraph")],
+            "inexistentId",
+        );
+    }
+
+    public function test_add_audio_block(): void
+    {
+        $client = Helper::client();
+
+        $blocks = $client->blocks()->append(Helper::testPageId(), [
+            Audio::fromUrl("https://example.com/audio.mp3"),
         ]);
 
         foreach ($blocks as $block) {
             $client->blocks()->delete($block->metadata()->id);
         }
 
-        $this->assertSame(BlockType::Paragraph, $blocks[0]->metadata()->type);
+        $this->assertSame(BlockType::Audio, $blocks[0]->metadata()->type);
+    }
+
+    public function test_add_link_to_page_block(): void
+    {
+        $client = Helper::client();
+
+        $blocks = $client->blocks()->append(Helper::testPageId(), [
+            LinkToPage::page(Helper::testPageId()),
+        ]);
+
+        foreach ($blocks as $block) {
+            $client->blocks()->delete($block->metadata()->id);
+        }
+
+        $this->assertSame(BlockType::LinkToPage, $blocks[0]->metadata()->type);
+        $this->assertInstanceOf(LinkToPage::class, $blocks[0]);
+        $this->assertTrue($blocks[0]->isPage());
+        $this->assertSame(Helper::testPageId(), $blocks[0]->pageId);
+    }
+
+    public function test_add_synced_block(): void
+    {
+        $client = Helper::client();
+
+        $original = SyncedBlock::createOriginal(
+            Paragraph::fromString("Original synced content"),
+        );
+
+        $blocks = $client->blocks()->append(Helper::testPageId(), [$original]);
+        $originalBlock = $blocks[0];
+
+        $reference = SyncedBlock::createReference($originalBlock);
+        $refBlocks = $client->blocks()->append(Helper::testPageId(), [$reference]);
+        $referenceBlock = $refBlocks[0];
+
+        foreach (array_merge($blocks, $refBlocks) as $block) {
+            $client->blocks()->delete($block->metadata()->id);
+        }
+
+        $this->assertSame(BlockType::SyncedBlock, $originalBlock->metadata()->type);
+        $this->assertInstanceOf(SyncedBlock::class, $originalBlock);
+        $this->assertTrue($originalBlock->isOriginal());
+
+        $this->assertSame(BlockType::SyncedBlock, $referenceBlock->metadata()->type);
+        $this->assertInstanceOf(SyncedBlock::class, $referenceBlock);
+        $this->assertTrue($referenceBlock->isReference());
+        $this->assertSame($originalBlock->metadata()->id, $referenceBlock->originalBlockId());
     }
 
     public function test_add_to_inexistent_block(): void
@@ -198,6 +324,9 @@ class BlocksTest extends TestCase
                 TableOfContents::create(),
                 ToDo::fromString("To do item"),
                 Toggle::fromString("Toggle"),
+                LinkToPage::page(Helper::testPageId()),
+                // TODO: SyncedBlock
+                // TODO: Template
                 // TODO: Video
                 // TODO: ColumnList
             ]
@@ -208,6 +337,28 @@ class BlocksTest extends TestCase
             $archivedBlock = $client->blocks()->find($block->metadata()->id);
             $this->assertTrue($archivedBlock->metadata()->inTrash);
         }
+    }
+
+    public function test_block_creator_and_editor(): void
+    {
+        $client = Helper::client();
+        $botId = $client->users()->me()->id;
+
+        $blocks = $client->blocks()->append(Helper::testPageId(), [
+            Paragraph::fromString("Creator and editor"),
+        ]);
+        /** @var Paragraph $blockFound */
+        $blockFound = $client->blocks()->find($blocks[0]->metadata()->id);
+        $updatedBlock = $client->blocks()->update(
+            $blockFound->changeText([RichText::fromString("Creator and editor updated")]),
+        );
+
+        $this->assertSame($botId, $blockFound->metadata()->createdBy?->id);
+        $this->assertSame($botId, $blockFound->metadata()->lastEditedBy?->id);
+        $this->assertSame($botId, $updatedBlock->metadata()->createdBy?->id);
+        $this->assertSame($botId, $updatedBlock->metadata()->lastEditedBy?->id);
+
+        $client->blocks()->delete($updatedBlock->metadata()->id);
     }
 
     public function test_update_newly_created_block(): void

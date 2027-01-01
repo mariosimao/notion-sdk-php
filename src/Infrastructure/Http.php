@@ -4,11 +4,10 @@ namespace Notion\Infrastructure;
 
 use Notion\Configuration;
 use Notion\Exceptions\ApiException;
-use Notion\Exceptions\ConflictException;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
-class Http
+final readonly class Http
 {
     public static function parseBody(ResponseInterface $response): array
     {
@@ -31,6 +30,28 @@ class Http
         return rawurlencode($segment);
     }
 
+    /**
+     * Appends a repeated query parameter to a URI, preserving already percent-encoded values.
+     *
+     * @param string[] $values
+     */
+    public static function appendRepeatedQueryParam(string $uri, string $name, array $values): string
+    {
+        if (empty($values)) {
+            return $uri;
+        }
+
+        $encodedName = rawurlencode($name);
+        $query = implode("&", array_map(
+            fn (string $value) => "{$encodedName}=" . rawurlencode(rawurldecode($value)),
+            $values,
+        ));
+
+        $separator = str_contains($uri, "?") ? "&" : "?";
+
+        return $uri . $separator . $query;
+    }
+
     public static function createRequest(string $uri, Configuration $config): RequestInterface
     {
         self::assertNoDotSegmentsInUri($uri);
@@ -41,28 +62,48 @@ class Http
             ->withHeader("Notion-Version", $config->version);
     }
 
-    public static function sendRequest(
-        RequestInterface $request,
+    public static function createAuthRequest(
+        string $uri,
         Configuration $config,
-        int $currentAttempt = 0,
-    ): array {
-        $response = $config->httpClient->sendRequest($request);
+        string $clientId,
+        string $clientSecret,
+    ): RequestInterface {
+        self::assertNoDotSegmentsInUri($uri);
 
-        try {
-            $body = self::parseBody($response);
-        } catch (ConflictException $e) {
-            if (
-                !$config->retryOnConflict ||
-                $currentAttempt >= $config->retryOnConflictAttempts
-            ) {
-                throw $e;
+        return $config->requestFactory
+            ->createRequest("GET", $uri)
+            ->withHeader("Authorization", "Basic " . base64_encode("{$clientId}:{$clientSecret}"))
+            ->withHeader("Notion-Version", $config->version);
+    }
+
+    public static function sendRequest(RequestInterface $request, Configuration $config): array
+    {
+        $policy = $config->retryPolicy;
+        $retries = 0;
+
+        while (true) {
+            $response = $config->httpClient->sendRequest($request);
+
+            try {
+                return self::parseBody($response);
+            } catch (ApiException $e) {
+                if (!$policy->shouldRetry($request->getMethod(), $e, $retries)) {
+                    throw $e;
+                }
             }
 
-            // Try again
-            return self::sendRequest($request, $config, $currentAttempt + 1);
-        }
+            $delayMs = $policy->delayMs($response, $retries);
+            if ($delayMs > 0) {
+                usleep($delayMs * 1000);
+            }
 
-        return $body;
+            $body = $request->getBody();
+            if ($body->isSeekable()) {
+                $body->rewind();
+            }
+
+            $retries++;
+        }
     }
 
     private static function assertNoDotSegmentsInUri(string $uri): void

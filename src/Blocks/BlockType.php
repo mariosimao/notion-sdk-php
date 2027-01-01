@@ -20,6 +20,7 @@ enum BlockType: string
     case Embed = "embed";
     case Image = "image";
     case Video = "video";
+    case Audio = "audio";
     case File = "file";
     case Pdf = "pdf";
     case Bookmark = "bookmark";
@@ -32,5 +33,8 @@ enum BlockType: string
     case Column = "column";
     case ColumnList = "column_list";
     case LinkPreview = "link_preview";
+    case LinkToPage = "link_to_page";
+    case SyncedBlock = "synced_block";
+    case Template = "template";
     case Unknown = "unknown";
 }

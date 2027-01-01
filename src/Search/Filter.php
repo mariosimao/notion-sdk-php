@@ -3,11 +3,11 @@
 namespace Notion\Search;
 
 /** @psalm-immutable */
-class Filter
+final readonly class Filter
 {
     private function __construct(
-        public readonly FilterValue $value,
-        public readonly FilterProperty $property,
+        public FilterValue $value,
+        public FilterProperty $property,
     ) {
     }
 
@@ -18,15 +18,15 @@ class Filter
     }
 
     /** @psalm-mutation-free */
-    public static function byDatabases(): self
+    public static function byDataSources(): self
     {
-        return new self(FilterValue::Database, FilterProperty::Object);
+        return new self(FilterValue::DataSource, FilterProperty::Object);
     }
 
     /**
      * @internal
      *
-     * @return array{ value: "page"|"database", property: "object" }
+     * @return array{ value: "page"|"data_source", property: "object" }
      */
     public function toArray(): array
     {
