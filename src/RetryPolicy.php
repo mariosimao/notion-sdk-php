@@ -93,15 +93,32 @@ final readonly class RetryPolicy
     /** Milliseconds to wait before the next retry. */
     public function delayMs(ResponseInterface $response, int $retries): int
     {
-        $baseDelay = self::retryAfterMs($response)
-            ?? min($this->maxDelayMs, $this->initialDelayMs * 2 ** $retries);
+        $baseDelay = $this->retryAfterMs($response) ?? $this->backoffDelayMs($retries);
+        $maxJitter = min(intdiv($baseDelay, 4), $this->maxDelayMs - $baseDelay);
+        $jitter = $maxJitter > 0 ? random_int(0, $maxJitter) : 0;
 
-        $jitter = random_int(0, intdiv($baseDelay, 4));
-
-        return min($this->maxDelayMs, $baseDelay + $jitter);
+        return $baseDelay + $jitter;
     }
 
-    private static function retryAfterMs(ResponseInterface $response): int|null
+    private function backoffDelayMs(int $retries): int
+    {
+        if ($this->initialDelayMs === 0) {
+            return 0;
+        }
+
+        $delay = $this->initialDelayMs;
+        for ($i = 0; $i < $retries; $i++) {
+            if ($delay > intdiv($this->maxDelayMs, 2)) {
+                return $this->maxDelayMs;
+            }
+
+            $delay *= 2;
+        }
+
+        return min($this->maxDelayMs, $delay);
+    }
+
+    private function retryAfterMs(ResponseInterface $response): int|null
     {
         $retryAfter = trim($response->getHeaderLine("Retry-After"));
 
@@ -110,7 +127,20 @@ final readonly class RetryPolicy
         }
 
         if (ctype_digit($retryAfter)) {
-            return (int) $retryAfter * 1000;
+            $normalized = ltrim($retryAfter, "0");
+            if ($normalized === "") {
+                return 0;
+            }
+
+            $maxSeconds = intdiv($this->maxDelayMs, 1000);
+            if (
+                strlen($normalized) > strlen((string) $maxSeconds) ||
+                (int) $normalized > $maxSeconds
+            ) {
+                return $this->maxDelayMs;
+            }
+
+            return (int) $normalized * 1000;
         }
 
         $date = DateTimeImmutable::createFromFormat("!" . DATE_RFC7231, $retryAfter, new DateTimeZone("UTC"));
@@ -118,7 +148,12 @@ final readonly class RetryPolicy
             return null;
         }
 
-        return max(0, ($date->getTimestamp() - time()) * 1000);
+        $seconds = max(0, $date->getTimestamp() - time());
+        if ($seconds > intdiv($this->maxDelayMs, 1000)) {
+            return $this->maxDelayMs;
+        }
+
+        return $seconds * 1000;
     }
 
     private static function rateLimitReason(ResponseInterface $response): string|null

@@ -112,6 +112,7 @@ final class RetryPolicyTest extends TestCase
         $policy = RetryPolicy::create(initialDelayMs: 1000, maxDelayMs: 5000);
 
         $this->assertSame(5000, $policy->delayMs(new Response(529), 10));
+        $this->assertSame(5000, $policy->delayMs(new Response(529), 100));
     }
 
     public function test_honor_retry_after_seconds(): void
@@ -151,6 +152,9 @@ final class RetryPolicyTest extends TestCase
         $response = new Response(429, ["Retry-After" => "120"]);
 
         $this->assertSame(10000, $policy->delayMs($response, 0));
+
+        $hugeResponse = new Response(429, ["Retry-After" => "99999999999999999999"]);
+        $this->assertSame(10000, $policy->delayMs($hugeResponse, 0));
     }
 
     public function test_invalid_retry_after_falls_back_to_backoff(): void
