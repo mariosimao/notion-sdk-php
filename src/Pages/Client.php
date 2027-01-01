@@ -86,8 +86,7 @@ final readonly class Client
         array $content = [],
         PageTemplate|null $template = null,
         PagePosition|null $position = null,
-    ): Page
-    {
+    ): Page {
         $data = [
             "in_trash" => $page->inTrash,
             "icon" => $page->icon?->toArray(),
