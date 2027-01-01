@@ -4,12 +4,11 @@ namespace Notion\Test\Unit\Blocks;
 
 use Notion\Blocks\BlockParent;
 use Notion\Blocks\BlockParentType;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class BlockParentTest extends TestCase
 {
-    public function test_page_parent(): void
+    public function test_create_parent_page(): void
     {
         $parent = BlockParent::page("page-id");
 
@@ -19,7 +18,22 @@ class BlockParentTest extends TestCase
         $this->assertSame(["type" => "page_id", "page_id" => "page-id"], $parent->toArray());
     }
 
-    public function test_data_source_parent(): void
+    public function test_create_parent_data_source(): void
+    {
+        $parent = BlockParent::dataSource("data-source-id");
+
+        $this->assertSame(BlockParentType::DataSource, $parent->type);
+        $this->assertSame("data-source-id", $parent->id);
+        $this->assertNull($parent->databaseId);
+        $this->assertTrue($parent->isDataSource());
+        $this->assertSame([
+            "type"           => "data_source_id",
+            "data_source_id" => "data-source-id",
+            "database_id"    => null,
+        ], $parent->toArray());
+    }
+
+    public function test_create_parent_data_source_with_database(): void
     {
         $parent = BlockParent::dataSource("data-source-id", "database-id");
 
@@ -34,19 +48,7 @@ class BlockParentTest extends TestCase
         ], $parent->toArray());
     }
 
-    public function test_data_source_parent_without_database_id(): void
-    {
-        $parent = BlockParent::dataSource("data-source-id");
-
-        $this->assertNull($parent->databaseId);
-        $this->assertSame([
-            "type"           => "data_source_id",
-            "data_source_id" => "data-source-id",
-            "database_id"    => null,
-        ], $parent->toArray());
-    }
-
-    public function test_database_parent(): void
+    public function test_create_parent_database(): void
     {
         $parent = BlockParent::database("database-id");
 
@@ -56,7 +58,7 @@ class BlockParentTest extends TestCase
         $this->assertSame(["type" => "database_id", "database_id" => "database-id"], $parent->toArray());
     }
 
-    public function test_block_parent(): void
+    public function test_create_parent_block(): void
     {
         $parent = BlockParent::block("block-id");
 
@@ -67,7 +69,7 @@ class BlockParentTest extends TestCase
         $this->assertSame(["type" => "block_id", "block_id" => "block-id"], $parent->toArray());
     }
 
-    public function test_workspace_parent(): void
+    public function test_create_parent_workspace(): void
     {
         $parent = BlockParent::workspace();
 
@@ -77,37 +79,66 @@ class BlockParentTest extends TestCase
         $this->assertSame(["type" => "workspace", "workspace" => true], $parent->toArray());
     }
 
-    /**
-     * @param array{
-     *      type: "page_id"|"data_source_id"|"database_id"|"block_id"|"workspace",
-     *      page_id?: string,
-     *      data_source_id?: string,
-     *      database_id?: string,
-     *      block_id?: string,
-     *      workspace?: true,
-     * } $array
-     */
-    #[DataProvider("parentArrays")]
-    public function test_array_conversion(array $array): void
+    public function test_page_array_conversion(): void
     {
+        $array = [
+            "type"    => "page_id",
+            "page_id" => "page-id",
+        ];
         $parent = BlockParent::fromArray($array);
 
         $this->assertSame($array, $parent->toArray());
     }
 
-    /** @return array<string, array{ array<string, string|true> }> */
-    public static function parentArrays(): array
+    public function test_data_source_array_conversion(): void
     {
-        return [
-            "page"        => [["type" => "page_id", "page_id" => "page-id"]],
-            "data source" => [[
-                "type"           => "data_source_id",
-                "data_source_id" => "data-source-id",
-                "database_id"    => "database-id",
-            ]],
-            "database"    => [["type" => "database_id", "database_id" => "database-id"]],
-            "block"       => [["type" => "block_id", "block_id" => "block-id"]],
-            "workspace"   => [["type" => "workspace", "workspace" => true]],
+        $array = [
+            "type"           => "data_source_id",
+            "data_source_id" => "data-source-id",
+            "database_id"    => "database-id",
         ];
+        $parent = BlockParent::fromArray($array);
+
+        $this->assertSame($array, $parent->toArray());
+    }
+
+    public function test_database_array_conversion(): void
+    {
+        $array = [
+            "type"        => "database_id",
+            "database_id" => "database-id",
+        ];
+        $parent = BlockParent::fromArray($array);
+
+        $this->assertSame($array, $parent->toArray());
+    }
+
+    public function test_block_array_conversion(): void
+    {
+        $array = [
+            "type"     => "block_id",
+            "block_id" => "block-id",
+        ];
+        $parent = BlockParent::fromArray($array);
+
+        $this->assertSame($array, $parent->toArray());
+    }
+
+    public function test_workspace_array_conversion(): void
+    {
+        $array = [
+            "type"      => "workspace",
+            "workspace" => true,
+        ];
+        $parent = BlockParent::fromArray($array);
+
+        $this->assertSame($array, $parent->toArray());
+    }
+
+    public function test_invalid_type_array(): void
+    {
+        $this->expectException(\ValueError::class);
+        /** @psalm-suppress InvalidArgument */
+        BlockParent::fromArray([ "type" => "invalid-type" ]);
     }
 }
