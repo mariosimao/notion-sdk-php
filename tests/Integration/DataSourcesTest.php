@@ -222,9 +222,9 @@ class DataSourcesTest extends TestCase
         $this->assertTrue($filteredResult->hasMore);
         $this->assertSame("A Clockwork Orange", $filteredResult->pages[0]->title()?->toString());
         foreach ($filteredResult->pages as $page) {
-            $this->assertEqualsCanonicalizing(["Movies", "Category"], array_keys($page->properties));
+            $this->assertEqualsCanonicalizing(["Movie", "Category"], array_keys($page->properties));
         }
-        $this->assertEqualsCanonicalizing(["Movies", "Category"], array_keys($filteredPage->properties));
+        $this->assertEqualsCanonicalizing(["Movie", "Category"], array_keys($filteredPage->properties));
         $this->assertSame("A Clockwork Orange", $filteredPage->title()?->toString());
     }
 
