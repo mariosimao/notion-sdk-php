@@ -205,35 +205,27 @@ class DataSourcesTest extends TestCase
 
         $result = $client->dataSources()->query($dataSource, $query);
 
-        $client->databases()->delete($database);
-
-        $this->assertCount(1, $result->pages);
-    }
-
-    public function test_query_data_source_with_filter_properties(): void
-    {
-        $client = Helper::client();
-
-        $database = $this->newDatabase("Movies DB");
-        $dataSource = self::moviesDataSource($database->id);
         $categoryId = $dataSource->properties()->get("Category")->metadata()->id;
-
-        $query = Query::create()
+        $filteredQuery = Query::create()
             ->changeFilter(SelectFilter::property("Category")->equals("Drama"))
             ->addSort(Sort::property("Release date")->ascending())
             ->changePageSize(2)
             ->changeFilterProperties("title", $categoryId);
 
-        $result = $client->dataSources()->query($dataSource, $query);
+        $filteredResult = $client->dataSources()->query($dataSource, $filteredQuery);
+        $filteredPage = $client->pages()->find($filteredResult->pages[0]->id, ["title", $categoryId]);
 
         $client->databases()->delete($database);
 
-        $this->assertCount(2, $result->pages);
-        $this->assertTrue($result->hasMore);
-        $this->assertSame("A Clockwork Orange", $result->pages[0]->title()?->toString());
-        foreach ($result->pages as $page) {
+        $this->assertCount(1, $result->pages);
+        $this->assertCount(2, $filteredResult->pages);
+        $this->assertTrue($filteredResult->hasMore);
+        $this->assertSame("A Clockwork Orange", $filteredResult->pages[0]->title()?->toString());
+        foreach ($filteredResult->pages as $page) {
             $this->assertEqualsCanonicalizing(["Movies", "Category"], array_keys($page->properties));
         }
+        $this->assertEqualsCanonicalizing(["Movies", "Category"], array_keys($filteredPage->properties));
+        $this->assertSame("A Clockwork Orange", $filteredPage->title()?->toString());
     }
 
     public function test_query_inexistent_data_source(): void
