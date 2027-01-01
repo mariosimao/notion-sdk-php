@@ -74,12 +74,24 @@ class VerificationTest extends TestCase
             ],
         ];
 
+        $expectedArray = [
+            "id"   => "vrfy",
+            "type" => "verification",
+            "verification" => [
+                "state" => "verified",
+                "date"  => [
+                    "start" => "2026-09-01T09:00:00.000000Z",
+                    "end"   => "2026-10-01T09:00:00.000000Z",
+                ],
+            ],
+        ];
+
         $verification = Verification::fromArray($array);
         $fromFactory = PropertyFactory::fromArray($array);
 
         $this->assertInstanceOf(Verification::class, $fromFactory);
-        $this->assertEquals($array, $verification->toArray());
-        $this->assertEquals($array, $fromFactory->toArray());
+        $this->assertEquals($expectedArray, $verification->toArray());
+        $this->assertEquals($expectedArray, $fromFactory->toArray());
         $this->assertTrue($verification->isVerified());
         $this->assertEquals(new DateTimeImmutable("2026-09-01T09:00:00Z"), $verification->date?->start);
         $this->assertEquals(new DateTimeImmutable("2026-10-01T09:00:00Z"), $verification->date?->end);

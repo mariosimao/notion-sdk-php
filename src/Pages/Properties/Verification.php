@@ -70,16 +70,10 @@ final readonly class Verification implements PropertyInterface
     {
         $array = $this->metadata->toArray();
 
-        $verification = [
+        $array["verification"] = [
             "state" => $this->state->value,
             "date"  => $this->date?->toArray(),
         ];
-
-        if ($this->verifiedBy !== null) {
-            $verification["verified_by"] = $this->verifiedBy->toArray();
-        }
-
-        $array["verification"] = $verification;
 
         return $array;
     }
