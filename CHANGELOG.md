@@ -84,6 +84,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DataSource::archive()`, `restore()` and `delete()` no longer drop `databaseParent` (#452).
 - Transformations on blocks of unknown type no longer lose the original type name (#452).
 
+### Security
+- Encode URL path segments and reject dot segments (`.` / `..`) to prevent cross-resource path traversal (#583).
+
 ## [v1.16.0] 2026-01-11
 
 ### Added
