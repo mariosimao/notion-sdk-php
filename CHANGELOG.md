@@ -7,10 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Support page and database locking (#465).
-  - Add `Page::$isLocked` and `Database::$isLocked`, read from the API `is_locked` field.
-  - Add `Page::lock()`, `Page::unlock()`, `Database::lock()`, and `Database::unlock()`.
-  - `Pages\Client::update()` and `Databases\Client::update()` send the lock state, so the page or database is locked or unlocked in the Notion UI.
+- Support page and database locking with `$isLocked`, `lock()`, and `unlock()` on `Page` and `Database` (#465).
 - Support verification page properties for wiki databases (#461).
 - Support public URLs on pages, databases, and data sources with nullable `$publicUrl` (#460).
 - Support `filter_properties` when retrieving pages and querying data sources (#457).
