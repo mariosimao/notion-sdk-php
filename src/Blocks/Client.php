@@ -71,7 +71,7 @@ final readonly class Client
     {
         $payload = [
             "children" => array_map(
-                fn(BlockInterface $b) => BlockMetadata::stripReadOnlyFields($b->toArray()),
+                fn(BlockInterface $b) => self::stripReadOnlyFields($b->toArray()),
                 $blocks,
             ),
         ];
@@ -142,5 +142,29 @@ final readonly class Client
         $body = Http::sendRequest($request, $this->config);
 
         return BlockFactory::fromArray($body);
+    }
+
+    /** @internal */
+    public static function stripReadOnlyFields(array $block): array
+    {
+        unset($block["id"], $block["created_by"], $block["last_edited_by"], $block["parent"]);
+
+        if (isset($block["type"]) && is_string($block["type"])) {
+            $type = $block["type"];
+            if (isset($block[$type]) && is_array($block[$type])) {
+                $typeData = $block[$type];
+                if (isset($typeData["children"]) && is_array($typeData["children"])) {
+                    /** @var list<array> $rawChildren */
+                    $rawChildren = $typeData["children"];
+                    $typeData["children"] = array_map(
+                        fn(array $child): array => self::stripReadOnlyFields($child),
+                        $rawChildren,
+                    );
+                    $block[$type] = $typeData;
+                }
+            }
+        }
+
+        return $block;
     }
 }
