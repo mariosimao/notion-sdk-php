@@ -111,6 +111,8 @@ class DataSourcesTest extends TestCase
         $this->assertSame($botId, $dataSourceFound->lastEditedBy?->id);
         $this->assertSame($botId, $updatedDataSource->createdBy?->id);
         $this->assertSame($botId, $updatedDataSource->lastEditedBy?->id);
+        $this->assertSame($dataSource->publicUrl, $dataSourceFound->publicUrl);
+        $this->assertSame($dataSource->publicUrl, $updatedDataSource->publicUrl);
 
         $client->databases()->delete($database);
     }

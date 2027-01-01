@@ -24,6 +24,7 @@ class DataSourceTest extends TestCase
 
         $this->assertEquals("1ce62b6f-b7f3-4201-afd0-08acb02e61c6", $database->parent->id);
         $this->assertCount(1, $database->properties); // Title property
+        $this->assertNull($database->publicUrl);
     }
 
     public function test_add_title(): void
@@ -187,10 +188,28 @@ class DataSourceTest extends TestCase
             ],
             "database_parent" => null,
             "url" => "https://notion.so/a7e80c0ba76643c3a9e921ce94595e0e",
+            "public_url" => "https://my-workspace.notion.site/a7e80c0ba76643c3a9e921ce94595e0e",
         ];
         $dataSource = DataSource::fromArray($array);
 
         $this->assertEquals($array, $dataSource->toArray());
+        $transformed = $dataSource
+            ->archive()
+            ->restore()
+            ->delete()
+            ->changeTitle("New title")
+            ->changeAdvancedTitle(RichText::fromString("Advanced title"))
+            ->changeIcon(Emoji::fromString("⭐"))
+            ->removeIcon()
+            ->addProperty(Title::create("Name"))
+            ->changeProperty(Title::create("Name"))
+            ->removePropertyByName("Name")
+            ->changeProperties([])
+            ->changeParent(DataSourceParent::database("1ce62b6f-b7f3-4201-afd0-08acb02e61c6"));
+        $this->assertSame(
+            "https://my-workspace.notion.site/a7e80c0ba76643c3a9e921ce94595e0e",
+            $transformed->publicUrl,
+        );
         $this->assertSame("a7e80c0b-a766-43c3-a9e9-21ce94595e0e", $dataSource->id);
         $this->assertSame("https://notion.so/a7e80c0ba76643c3a9e921ce94595e0e", $dataSource->url);
         $this->assertEquals(
@@ -246,6 +265,7 @@ class DataSourceTest extends TestCase
         ];
         $database = DataSource::fromArray($array);
 
+        $this->assertNull($database->publicUrl);
         if ($database->icon?->isEmoji()) {
             $this->assertEquals("⭐", $database->icon->emoji?->emoji);
         }
@@ -369,6 +389,7 @@ class DataSourceTest extends TestCase
                 "page_id" => "1ce62b6f-b7f3-4201-afd0-08acb02e61c6",
             ],
             "url" => "https://notion.so/a7e80c0ba76643c3a9e921ce94595e0e",
+            "public_url" => null,
             "created_by" => [ "object" => "user", "id" => "creator-id" ],
             "last_edited_by" => [ "object" => "user", "id" => "editor-id" ],
         ];
