@@ -134,11 +134,15 @@ final class HttpTest extends TestCase
     public function test_retry_overloaded_write_requests(): void
     {
         $mock = new MockHandler([
-            new Response(529, ["Retry-After" => "0"], $this->errorJson(529, "service_overload")),
+            new Response(529, [], $this->errorJson(529, "service_overload")),
             new Response(201, [], $this->createdPageJson()),
         ]);
+        $client = new Client(["handler" => HandlerStack::create($mock)]);
+        $policy = RetryPolicy::create(maxRetries: 2, initialDelayMs: 1, maxDelayMs: 1);
+        $config = Configuration::createFromPsrImplementations("secret_123", $client, new HttpFactory())
+            ->changeRetryPolicy($policy);
 
-        $this->createPage($mock);
+        Notion::createFromConfig($config)->pages()->create(Page::create(PageParent::workspace()));
 
         $this->assertCount(0, $mock);
     }
