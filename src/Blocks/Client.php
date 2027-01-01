@@ -18,6 +18,7 @@ final readonly class Client
 
     public function find(string $blockId): BlockInterface
     {
+        $blockId = Http::encodePathSegment($blockId);
         $url = "https://api.notion.com/v1/blocks/{$blockId}";
         $request = Http::createRequest($url, $this->config);
 
@@ -30,6 +31,7 @@ final readonly class Client
     /** @return BlockInterface[] */
     public function findChildren(string $blockId): array
     {
+        $blockId = Http::encodePathSegment($blockId);
         $url = "https://api.notion.com/v1/blocks/{$blockId}/children";
         $request = Http::createRequest($url, $this->config);
 
@@ -75,6 +77,7 @@ final readonly class Client
         }
         $data = json_encode($payload);
 
+        $blockId = Http::encodePathSegment($blockId);
         $url = "https://api.notion.com/v1/blocks/{$blockId}/children";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")
@@ -110,6 +113,7 @@ final readonly class Client
 
         $json = json_encode($data);
 
+        $blockId = Http::encodePathSegment($blockId);
         $url = "https://api.notion.com/v1/blocks/{$blockId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")
@@ -125,6 +129,7 @@ final readonly class Client
 
     public function delete(string $blockId): BlockInterface
     {
+        $blockId = Http::encodePathSegment($blockId);
         $url = "https://api.notion.com/v1/blocks/{$blockId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("DELETE");

@@ -22,8 +22,19 @@ final readonly class Http
         return $body;
     }
 
+    public static function encodePathSegment(string $segment): string
+    {
+        if (self::isDotSegment($segment)) {
+            throw new \InvalidArgumentException("Invalid path segment: '{$segment}'.");
+        }
+
+        return rawurlencode($segment);
+    }
+
     public static function createRequest(string $uri, Configuration $config): RequestInterface
     {
+        self::assertNoDotSegmentsInUri($uri);
+
         return $config->requestFactory
             ->createRequest("GET", $uri)
             ->withHeader("Authorization", "Bearer {$config->token}")
@@ -36,6 +47,8 @@ final readonly class Http
         string $clientId,
         string $clientSecret,
     ): RequestInterface {
+        self::assertNoDotSegmentsInUri($uri);
+
         return $config->requestFactory
             ->createRequest("GET", $uri)
             ->withHeader("Authorization", "Basic " . base64_encode("{$clientId}:{$clientSecret}"))
@@ -64,5 +77,29 @@ final readonly class Http
         }
 
         return $body;
+    }
+
+    private static function assertNoDotSegmentsInUri(string $uri): void
+    {
+        $path = parse_url($uri, PHP_URL_PATH);
+        if (!is_string($path)) {
+            return;
+        }
+
+        foreach (explode("/", $path) as $segment) {
+            if (self::isDotSegment($segment)) {
+                throw new \InvalidArgumentException("URI path must not contain dot segments: '{$uri}'.");
+            }
+        }
+    }
+
+    private static function isDotSegment(string $segment): bool
+    {
+        $decoded = $segment;
+        while (($next = rawurldecode($decoded)) !== $decoded) {
+            $decoded = $next;
+        }
+
+        return $decoded === "." || $decoded === "..";
     }
 }

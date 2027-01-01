@@ -32,6 +32,7 @@ final readonly class Client
 
     public function find(string $pageId): Page
     {
+        $pageId = Http::encodePathSegment($pageId);
         $url = "https://api.notion.com/v1/pages/{$pageId}";
         $request = Http::createRequest($url, $this->config);
 
@@ -47,6 +48,8 @@ final readonly class Client
         string|null $startCursor = null,
         int|null $pageSize = null,
     ): PropertyItemInterface|PropertyItemList {
+        $pageId = Http::encodePathSegment($pageId);
+        $propertyId = Http::encodePathSegment($propertyId);
         $url = "https://api.notion.com/v1/pages/{$pageId}/properties/{$propertyId}";
         $queryParams = [];
         if ($startCursor !== null) {
@@ -124,7 +127,7 @@ final readonly class Client
 
         $data = json_encode($data);
 
-        $pageId = $page->id;
+        $pageId = Http::encodePathSegment($page->id);
         $url = "https://api.notion.com/v1/pages/{$pageId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")

@@ -24,6 +24,7 @@ final readonly class Client
 
     public function find(string $dataSourceId): DataSource
     {
+        $dataSourceId = Http::encodePathSegment($dataSourceId);
         $url = "https://api.notion.com/v1/data_sources/{$dataSourceId}";
         $request = Http::createRequest($url, $this->config);
 
@@ -69,7 +70,7 @@ final readonly class Client
             unset($data["description"]);
         }
 
-        $dataSourceId = $dataSource->id;
+        $dataSourceId = Http::encodePathSegment($dataSource->id);
         $url = "https://api.notion.com/v1/data_sources/{$dataSourceId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")
@@ -85,7 +86,7 @@ final readonly class Client
 
     public function move(DataSource $dataSource, string $databaseId): DataSource
     {
-        $dataSourceId = $dataSource->id;
+        $dataSourceId = Http::encodePathSegment($dataSource->id);
         $url = "https://api.notion.com/v1/data_sources/{$dataSourceId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")
@@ -103,7 +104,7 @@ final readonly class Client
 
     public function delete(DataSource $dataSource): void
     {
-        $dataSourceId = $dataSource->id;
+        $dataSourceId = Http::encodePathSegment($dataSource->id);
         $url = "https://api.notion.com/v1/data_sources/{$dataSourceId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")
@@ -120,7 +121,7 @@ final readonly class Client
     {
         $data = $query->toArray();
 
-        $dataSourceId = $dataSource->id;
+        $dataSourceId = Http::encodePathSegment($dataSource->id);
         $url = "https://api.notion.com/v1/data_sources/{$dataSourceId}/query";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("POST")
