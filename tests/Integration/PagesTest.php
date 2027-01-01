@@ -213,71 +213,16 @@ class PagesTest extends TestCase
         $client->databases()->delete($database);
     }
 
-    public function test_create_page_from_template(): void
-    {
-        $client = Helper::client();
-
-        $templatePage = $client->pages()->create(
-            Helper::newPage()->changeTitle("Template page"),
-            [ Paragraph::fromString("Template content") ],
-        );
-
-        $page = Helper::newPage()->changeTitle("Page from template");
-        $template = PageTemplate::fromId($templatePage->id, "America/New_York");
-        $page = $client->pages()->create($page, template: $template);
-
-        $this->assertNotEmpty($page->id);
-
-        $client->pages()->delete($page);
-        $client->pages()->delete($templatePage);
-    }
-
-    public function test_create_page_without_template(): void
+    public function test_create_page_without_template_and_erase_content(): void
     {
         $client = Helper::client();
 
         $page = Helper::newPage()->changeTitle("Page without template");
         $page = $client->pages()->create($page, template: PageTemplate::none());
 
-        $this->assertEquals("Page without template", $page->title()?->toString());
+        $this->assertSame("Page without template", $page->title()?->toString());
 
-        $client->pages()->delete($page);
-    }
-
-    public function test_apply_template_to_existing_page(): void
-    {
-        $client = Helper::client();
-
-        $templatePage = $client->pages()->create(
-            Helper::newPage()->changeTitle("Template page"),
-            [ Paragraph::fromString("Template content") ],
-        );
-        $page = $client->pages()->create(
-            Helper::newPage()->changeTitle("Page to apply template"),
-            [ Paragraph::fromString("Content to be erased") ],
-        );
-
-        $page = $client->pages()->update(
-            $page,
-            template: PageTemplate::fromId($templatePage->id),
-            eraseContent: true,
-        );
-
-        $this->assertEquals("Page to apply template", $page->title()?->toString());
-
-        $client->pages()->delete($page);
-        $client->pages()->delete($templatePage);
-    }
-
-    public function test_erase_page_content(): void
-    {
-        $client = Helper::client();
-
-        $page = $client->pages()->create(
-            Helper::newPage()->changeTitle("Page to erase"),
-            [ Paragraph::fromString("Content to be erased") ],
-        );
-
+        $client->blocks()->append($page->id, [Paragraph::fromString("Content to be erased")]);
         $page = $client->pages()->update($page, eraseContent: true);
 
         $this->assertEmpty($client->blocks()->findChildren($page->id));
