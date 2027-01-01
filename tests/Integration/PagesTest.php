@@ -183,6 +183,34 @@ class PagesTest extends TestCase
         $this->assertCount(25, $bigRelation->pageIds);
     }
 
+    public function test_move_page(): void
+    {
+        $client = Helper::client();
+
+        $database = Database::create(DatabaseParent::page(Helper::testPageId()))
+            ->changeTitle("Move destination");
+        $database = $client->databases()->create($database);
+        $dataSourceId = $database->dataSources[0]->id;
+
+        $page = $client->pages()->create(Helper::newPage()->changeTitle("Page to move"));
+
+        $movedToDataSource = $client->pages()->move($page->id, PageParent::dataSource($dataSourceId));
+
+        $this->assertSame($page->id, $movedToDataSource->id);
+        $this->assertTrue($movedToDataSource->parent->isDataSource());
+        $this->assertSame($dataSourceId, $movedToDataSource->parent->id);
+        $this->assertSame($database->id, $movedToDataSource->parent->databaseId);
+
+        $movedToPage = $client->pages()->move($page->id, PageParent::page(Helper::testPageId()));
+
+        $this->assertSame($page->id, $movedToPage->id);
+        $this->assertTrue($movedToPage->parent->isPage());
+        $this->assertSame(Helper::testPageId(), $movedToPage->parent->id);
+
+        $client->pages()->delete($movedToPage);
+        $client->databases()->delete($database);
+    }
+
     public function test_find_inexistent_property(): void
     {
         $client = Helper::client();

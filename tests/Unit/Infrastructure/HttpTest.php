@@ -219,6 +219,7 @@ final class HttpTest extends TestCase
         $mock = new MockHandler([
             new Response(200, [], $this->createdPageJson()),
             new Response(200, [], '{"object":"property_item","id":"p1","type":"number","number":1}'),
+            new Response(200, [], $this->createdPageJson()),
             new Response(200, [], '{"object":"list","results":[]}'),
         ]);
         $client = new Client(["handler" => HandlerStack::create($mock)]);
@@ -239,6 +240,15 @@ final class HttpTest extends TestCase
         $this->assertNotNull($request);
         $this->assertSame(
             "https://api.notion.com/v1/pages/..%2Fblocks%2Fb1/properties/..%2Fprop%3Fx%3D1",
+            (string) $request->getUri(),
+        );
+
+        $notion->pages()->move("../users/me", PageParent::page("cf735738-35e3-44aa-b3d4-aca944c8f421"));
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame("POST", $request->getMethod());
+        $this->assertSame(
+            "https://api.notion.com/v1/pages/..%2Fusers%2Fme/move",
             (string) $request->getUri(),
         );
 
