@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Support `filter_properties` when retrieving pages and querying data sources (#457).
 - Support block parent metadata with `Notion\Blocks\BlockParent` and `BlockMetadata::$parent` (#453).
 - Support moving a data source to another database with `Notion\DataSources\Client::move()` (#464).
   - The returned `DataSource` includes the updated `parent` and `databaseParent` metadata.

@@ -31,6 +31,28 @@ final readonly class Http
         return rawurlencode($segment);
     }
 
+    /**
+     * Appends a repeated query parameter to a URI, preserving already percent-encoded values.
+     *
+     * @param string[] $values
+     */
+    public static function appendRepeatedQueryParam(string $uri, string $name, array $values): string
+    {
+        if (empty($values)) {
+            return $uri;
+        }
+
+        $encodedName = rawurlencode($name);
+        $query = implode("&", array_map(
+            fn (string $value) => "{$encodedName}=" . rawurlencode(rawurldecode($value)),
+            $values,
+        ));
+
+        $separator = str_contains($uri, "?") ? "&" : "?";
+
+        return $uri . $separator . $query;
+    }
+
     public static function createRequest(string $uri, Configuration $config): RequestInterface
     {
         self::assertNoDotSegmentsInUri($uri);

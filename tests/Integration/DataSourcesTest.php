@@ -22,6 +22,7 @@ use Notion\DataSources\Query;
 use Notion\DataSources\Query\CompoundFilter;
 use Notion\DataSources\Query\DateFilter;
 use Notion\DataSources\Query\SelectFilter;
+use Notion\DataSources\Query\Sort;
 use Notion\DataSources\DataSource;
 use Notion\DataSources\DataSourceParent;
 use Notion\DataSources\DataSourceParentType;
@@ -204,9 +205,27 @@ class DataSourcesTest extends TestCase
 
         $result = $client->dataSources()->query($dataSource, $query);
 
+        $categoryId = $dataSource->properties()->get("Category")->metadata()->id;
+        $filteredQuery = Query::create()
+            ->changeFilter(SelectFilter::property("Category")->equals("Drama"))
+            ->addSort(Sort::property("Release date")->ascending())
+            ->changePageSize(2)
+            ->changeFilterProperties("title", $categoryId);
+
+        $filteredResult = $client->dataSources()->query($dataSource, $filteredQuery);
+        $filteredPage = $client->pages()->find($filteredResult->pages[0]->id, ["title", $categoryId]);
+
         $client->databases()->delete($database);
 
         $this->assertCount(1, $result->pages);
+        $this->assertCount(2, $filteredResult->pages);
+        $this->assertTrue($filteredResult->hasMore);
+        $this->assertSame("A Clockwork Orange", $filteredResult->pages[0]->title()?->toString());
+        foreach ($filteredResult->pages as $page) {
+            $this->assertEqualsCanonicalizing(["Movie", "Category"], array_keys($page->properties));
+        }
+        $this->assertEqualsCanonicalizing(["Movie", "Category"], array_keys($filteredPage->properties));
+        $this->assertSame("A Clockwork Orange", $filteredPage->title()?->toString());
     }
 
     public function test_query_inexistent_data_source(): void

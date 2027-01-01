@@ -122,7 +122,11 @@ final readonly class Client
         $data = $query->toArray();
 
         $dataSourceId = Http::encodePathSegment($dataSource->id);
-        $url = "https://api.notion.com/v1/data_sources/{$dataSourceId}/query";
+        $url = Http::appendRepeatedQueryParam(
+            "https://api.notion.com/v1/data_sources/{$dataSourceId}/query",
+            "filter_properties",
+            $query->filterProperties,
+        );
         $request = Http::createRequest($url, $this->config)
             ->withMethod("POST")
             ->withHeader("Content-Type", "application/json");
@@ -137,14 +141,19 @@ final readonly class Client
 
     /**
      * @param Sort[] $sorts
+     * @param string[] $filterProperties
      *
      * @return Page[]
      */
-    public function queryAllPages(DataSource $dataSource, array $sorts = []): array
-    {
+    public function queryAllPages(
+        DataSource $dataSource,
+        array $sorts = [],
+        array $filterProperties = [],
+    ): array {
         $query = Query::create()
-                    ->changeSorts(...$sorts)
-                    ->changePageSize(Query::MAX_PAGE_SIZE);
+            ->changeSorts(...$sorts)
+            ->changeFilterProperties(...$filterProperties)
+            ->changePageSize(Query::MAX_PAGE_SIZE);
 
         $pages = [];
         $startCursor = null;
