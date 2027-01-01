@@ -66,6 +66,13 @@
             "infection/extension-installer": true,
             "php-http/discovery": true
         },
+        "policy": {
+            "advisories": {
+                "ignore-id": [
+                    "PKSA-s9y9-sdrj-61sj"
+                ]
+            }
+        },
         "sort-packages": true
     }
 }

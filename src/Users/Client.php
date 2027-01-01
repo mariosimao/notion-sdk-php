@@ -18,6 +18,7 @@ class Client
 
     public function find(string $userId): User
     {
+        $userId = Http::encodePathSegment($userId);
         $url = "https://api.notion.com/v1/users/{$userId}";
         $request = Http::createRequest($url, $this->config);
 

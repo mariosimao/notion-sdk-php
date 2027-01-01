@@ -24,6 +24,7 @@ class Client
 
     public function find(string $databaseId): Database
     {
+        $databaseId = Http::encodePathSegment($databaseId);
         $url = "https://api.notion.com/v1/databases/{$databaseId}";
         $request = Http::createRequest($url, $this->config);
 
@@ -57,7 +58,7 @@ class Client
         unset($data["created_time"]);
         unset($data["last_edited_time"]);
 
-        $databaseId = $database->id;
+        $databaseId = Http::encodePathSegment($database->id);
         $url = "https://api.notion.com/v1/databases/{$databaseId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")
@@ -73,7 +74,7 @@ class Client
 
     public function delete(Database $database): void
     {
-        $databaseId = $database->id;
+        $databaseId = Http::encodePathSegment($database->id);
         $url = "https://api.notion.com/v1/blocks/{$databaseId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("DELETE");
@@ -85,7 +86,7 @@ class Client
     {
         $data = $query->toArray();
 
-        $databaseId = $database->id;
+        $databaseId = Http::encodePathSegment($database->id);
         $url = "https://api.notion.com/v1/databases/{$databaseId}/query";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("POST")

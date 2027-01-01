@@ -29,6 +29,7 @@ class Client
 
     public function find(string $pageId): Page
     {
+        $pageId = Http::encodePathSegment($pageId);
         $url = "https://api.notion.com/v1/pages/{$pageId}";
         $request = Http::createRequest($url, $this->config);
 
@@ -88,7 +89,7 @@ class Client
             "parent" => $page->parent->toArray(),
         ]);
 
-        $pageId = $page->id;
+        $pageId = Http::encodePathSegment($page->id);
         $url = "https://api.notion.com/v1/pages/{$pageId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")
