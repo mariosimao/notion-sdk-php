@@ -81,8 +81,12 @@ final readonly class Client
      *
      * @param list<BlockInterface> $content
      */
-    public function create(Page $page, array $content = [], PageTemplate|null $template = null): Page
-    {
+    public function create(
+        Page $page,
+        array $content = [],
+        PageTemplate|null $template = null,
+        PagePosition|null $position = null,
+    ): Page {
         $data = [
             "in_trash" => $page->inTrash,
             "icon" => $page->icon?->toArray(),
@@ -100,6 +104,10 @@ final readonly class Client
 
         if ($template !== null) {
             $data["template"] = $template->toArray();
+        }
+
+        if ($position !== null) {
+            $data["position"] = $position->toArray();
         }
 
         $data = json_encode($data);

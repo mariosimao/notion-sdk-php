@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Support positioning a newly created page with `Notion\Pages\PagePosition` and `Pages\Client::create()` (#467).
 - Support data source templates and content erasure with `DataSources\Client::listTemplates()`, `Notion\Pages\PageTemplate`, `Pages\Client::create()`, and `Pages\Client::update()` (#468).
 - Support moving a page to a new page or data source parent with `Pages\Client::move()` (#466).
 - Support page and database locking with `$isLocked`, `lock()`, and `unlock()` on `Page` and `Database` (#465).

@@ -2,6 +2,8 @@
 
 namespace Notion\Test\Integration;
 
+use Notion\Blocks\BlockInterface;
+use Notion\Blocks\ChildPage;
 use Notion\Blocks\Paragraph;
 use Notion\Common\Emoji;
 use Notion\Databases\Database;
@@ -12,6 +14,7 @@ use Notion\DataSources\Properties\Relation as RelationDataSourceProperty;
 use Notion\Exceptions\ApiException;
 use Notion\Pages\Page;
 use Notion\Pages\PageParent;
+use Notion\Pages\PagePosition;
 use Notion\Pages\PageTemplate;
 use Notion\Pages\Properties\Relation;
 use Notion\Pages\PropertyItems\PropertyItemList;
@@ -40,6 +43,43 @@ class PagesTest extends TestCase
         }
 
         $client->pages()->delete($page);
+    }
+
+    public function test_create_page_with_position(): void
+    {
+        $client = Helper::client();
+
+        $parent = $client->pages()->create(
+            Helper::newPage()->changeTitle("Page with positioned children"),
+            [Paragraph::fromString("First"), Paragraph::fromString("Second")],
+        );
+        $childParent = PageParent::page($parent->id);
+        $firstParagraphId = $client->blocks()->findChildren($parent->id)[0]->metadata()->id;
+
+        $client->pages()->create(
+            Page::create($childParent)->changeTitle("End"),
+            position: PagePosition::pageEnd(),
+        );
+        $client->pages()->create(
+            Page::create($childParent)->changeTitle("Start"),
+            position: PagePosition::pageStart(),
+        );
+        $client->pages()->create(
+            Page::create($childParent)->changeTitle("After first"),
+            position: PagePosition::afterBlock($firstParagraphId),
+        );
+
+        $children = $client->blocks()->findChildren($parent->id);
+        $order = array_map(
+            fn(BlockInterface $b): string => $b instanceof ChildPage
+                ? $b->title
+                : ($b instanceof Paragraph ? $b->toString() : ""),
+            $children,
+        );
+
+        $client->pages()->delete($parent);
+
+        $this->assertSame(["Start", "First", "After first", "Second", "End"], $order);
     }
 
     public function test_find_page(): void
