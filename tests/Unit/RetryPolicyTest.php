@@ -59,6 +59,8 @@ final class RetryPolicyTest extends TestCase
             "bad gateway read"        => ["GET", 502, "", true],
             "unavailable delete"      => ["DELETE", 503, "service_unavailable", true],
             "gateway timeout read"    => ["GET", 504, "", true],
+            "bad gateway delete"      => ["DELETE", 502, "", false],
+            "gateway timeout delete"  => ["DELETE", 504, "", false],
             "server error write"      => ["POST", 500, "internal_server_error", false],
             "unavailable write"       => ["PATCH", 503, "service_unavailable", false],
             "validation error"        => ["GET", 400, "validation_error", false],

@@ -13,8 +13,10 @@ use Psr\Http\Message\ResponseInterface;
  * Retry policy for transient Notion API errors
  *
  * Rate limited (429), overloaded (529) and conflict responses are retried for
- * every HTTP method. Server errors (500, 502, 503 and 504) are only retried for
- * idempotent methods (GET and DELETE) to avoid repeating writes.
+ * every HTTP method. Server errors (500 and 503) are only retried for
+ * idempotent methods (GET and DELETE) to avoid repeating writes. Gateway errors
+ * (502 and 504) are only retried for GET because a DELETE may already have
+ * completed before the gateway failed.
  */
 final readonly class RetryPolicy
 {
@@ -22,7 +24,8 @@ final readonly class RetryPolicy
     public const DEFAULT_INITIAL_DELAY_MS = 1000;
     public const DEFAULT_MAX_DELAY_MS = 60000;
 
-    private const RETRYABLE_SERVER_ERRORS = [500, 502, 503, 504];
+    private const RETRYABLE_SERVER_ERRORS = [500, 503];
+    private const RETRYABLE_GATEWAY_ERRORS = [502, 504];
     private const IDEMPOTENT_METHODS = ["GET", "DELETE"];
 
     /** @psalm-mutation-free */
@@ -86,8 +89,14 @@ final readonly class RetryPolicy
             return true;
         }
 
+        $upperMethod = strtoupper($method);
+
+        if (in_array($status, self::RETRYABLE_GATEWAY_ERRORS, true)) {
+            return $upperMethod === "GET";
+        }
+
         return in_array($status, self::RETRYABLE_SERVER_ERRORS, true)
-            && in_array(strtoupper($method), self::IDEMPOTENT_METHODS, true);
+            && in_array($upperMethod, self::IDEMPOTENT_METHODS, true);
     }
 
     /** Milliseconds to wait before the next retry. */

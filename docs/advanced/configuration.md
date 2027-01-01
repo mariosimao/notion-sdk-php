@@ -28,9 +28,12 @@ Retried errors:
 | `rate_limited` | 429 | All (except `public_api_request_blocked`) |
 | `service_overload` | 529 | All |
 | `conflict_error` | 409 | All |
-| Server errors | 500, 502, 503, 504 | `GET` and `DELETE` only |
+| Server errors | 500, 503 | `GET` and `DELETE` only |
+| Gateway errors | 502, 504 | `GET` only |
 
-Server errors are only retried for idempotent requests to avoid repeating writes.
+Server errors are only retried for idempotent requests to avoid repeating
+writes. Gateway errors are only retried for `GET` because a replayed `DELETE`
+may already have completed.
 
 The SDK waits for the `Retry-After` response header when present (seconds or
 HTTP date). Otherwise, it uses exponential backoff starting at
