@@ -39,7 +39,11 @@ class BlockParentTest extends TestCase
         $parent = BlockParent::dataSource("data-source-id");
 
         $this->assertNull($parent->databaseId);
-        $this->assertSame(["type" => "data_source_id", "data_source_id" => "data-source-id"], $parent->toArray());
+        $this->assertSame([
+            "type"           => "data_source_id",
+            "data_source_id" => "data-source-id",
+            "database_id"    => null,
+        ], $parent->toArray());
     }
 
     public function test_database_parent(): void

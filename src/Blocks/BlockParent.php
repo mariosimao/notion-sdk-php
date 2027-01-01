@@ -72,20 +72,25 @@ final readonly class BlockParent
 
     public function toArray(): array
     {
-        if ($this->isWorkspace()) {
-            return [
-                "type"      => $this->type->value,
-                "workspace" => true,
-            ];
-        }
-
         $array = [
-            "type"             => $this->type->value,
-            $this->type->value => $this->id,
+            "type" => $this->type->value,
         ];
 
-        if ($this->isDataSource() && $this->databaseId !== null) {
+        if ($this->isDataSource()) {
+            $array["data_source_id"] = $this->id;
             $array["database_id"] = $this->databaseId;
+        }
+        if ($this->isDatabase()) {
+            $array["database_id"] = $this->id;
+        }
+        if ($this->isPage()) {
+            $array["page_id"] = $this->id;
+        }
+        if ($this->isWorkspace()) {
+            $array["workspace"] = true;
+        }
+        if ($this->isBlock()) {
+            $array["block_id"] = $this->id;
         }
 
         return $array;
