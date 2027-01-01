@@ -21,6 +21,7 @@ class DatabaseTest extends TestCase
 
         $this->assertEquals("1ce62b6f-b7f3-4201-afd0-08acb02e61c6", $database->parent->id);
         $this->assertNull($database->publicUrl);
+        $this->assertFalse($database->isLocked);
     }
 
     public function test_add_title(): void
@@ -181,8 +182,9 @@ class DatabaseTest extends TestCase
             ->disableInline();
         $this->assertSame(
             "https://my-workspace.notion.site/a7e80c0ba76643c3a9e921ce94595e0e",
-            $transformed->publicUrl,
+            $transformed->lock()->unlock()->publicUrl,
         );
+        $this->assertTrue($transformed->isLocked);
         $this->assertFalse($database->inTrash);
         $this->assertSame("a7e80c0b-a766-43c3-a9e9-21ce94595e0e", $database->id);
         $this->assertSame("https://notion.so/a7e80c0ba76643c3a9e921ce94595e0e", $database->url);
@@ -238,6 +240,7 @@ class DatabaseTest extends TestCase
         $database = Database::fromArray($array);
 
         $this->assertNull($database->publicUrl);
+        $this->assertFalse($database->isLocked);
         if ($database->icon?->isEmoji()) {
             $this->assertEquals("⭐", $database->icon->emoji?->emoji);
         }

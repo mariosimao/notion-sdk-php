@@ -23,6 +23,7 @@ class PageTest extends TestCase
         $this->assertEquals("1ce62b6f-b7f3-4201-afd0-08acb02e61c6", $page->parent->id);
         $this->assertEmpty($page->properties);
         $this->assertNull($page->publicUrl);
+        $this->assertFalse($page->isLocked);
     }
 
     public function test_add_title(): void
@@ -209,8 +210,9 @@ class PageTest extends TestCase
             ->changeParent(PageParent::page("1ce62b6f-b7f3-4201-afd0-08acb02e61c6"));
         $this->assertSame(
             "https://my-workspace.notion.site/a7e80c0ba76643c3a9e921ce94595e0e",
-            $transformed->publicUrl,
+            $transformed->lock()->unlock()->publicUrl,
         );
+        $this->assertTrue($transformed->isLocked);
         $this->assertEquals(
             "2020-12-08T12:00:00.000000Z",
             $page->createdTime->format(Date::FORMAT),
@@ -244,6 +246,7 @@ class PageTest extends TestCase
         $page = Page::fromArray($array);
 
         $this->assertNull($page->publicUrl);
+        $this->assertFalse($page->isLocked);
         if ($page->icon?->isEmoji()) {
             $this->assertEquals("⭐", $page->icon->emoji?->emoji);
         }
@@ -321,7 +324,9 @@ class PageTest extends TestCase
             ->addProperty("Description", RichTextProperty::fromString("Description"))
             ->changeProperties([])
             ->changeTitle("Title")
-            ->changeParent(PageParent::page("1ce62b6f-b7f3-4201-afd0-08acb02e61c6"));
+            ->changeParent(PageParent::page("1ce62b6f-b7f3-4201-afd0-08acb02e61c6"))
+            ->lock()
+            ->unlock();
 
         $this->assertSame($array, $page->toArray());
         $this->assertSame("creator-id", $transformed->createdBy?->id);
