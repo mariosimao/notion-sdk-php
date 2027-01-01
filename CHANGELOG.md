@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Support integration webhooks with typed event payloads and signature verification (#463).
 - Support positioning a newly created page with `Notion\Pages\PagePosition` and `Pages\Client::create()` (#467).
 - Support data source templates and content erasure with `DataSources\Client::listTemplates()`, `Notion\Pages\PageTemplate`, `Pages\Client::create()`, and `Pages\Client::update()` (#468).
 - Support moving a page to a new page or data source parent with `Pages\Client::move()` (#466).
