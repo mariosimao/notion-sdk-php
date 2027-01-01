@@ -80,6 +80,15 @@ class BlocksTest extends TestCase
         }
 
         $client->pages()->delete($newPage);
+
+        $columnList = end($newPageContent);
+        $this->assertInstanceOf(ColumnList::class, $columnList);
+        $this->assertTrue($columnList->metadata()->parent?->isPage());
+        $this->assertSame($newPage->id, $columnList->metadata()->parent->id);
+
+        $column = $columnList->columns[0];
+        $this->assertTrue($column->metadata()->parent?->isBlock());
+        $this->assertSame($columnList->metadata()->id, $column->metadata()->parent->id);
     }
 
     public function test_find_block(): void
@@ -100,6 +109,8 @@ class BlocksTest extends TestCase
         $client->pages()->delete($newPage);
 
         $this->assertSame(BlockType::Heading1, $block->metadata()->type);
+        $this->assertTrue($block->metadata()->parent?->isPage());
+        $this->assertSame($newPage->id, $block->metadata()->parent->id);
     }
 
     public function test_find_inexistent_block(): void
