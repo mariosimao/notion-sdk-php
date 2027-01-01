@@ -73,25 +73,14 @@ class BlockParentTest extends TestCase
         $this->assertSame(["type" => "workspace", "workspace" => true], $parent->toArray());
     }
 
-    public function test_agent_parent(): void
-    {
-        $parent = BlockParent::agent("agent-id");
-
-        $this->assertSame(BlockParentType::Agent, $parent->type);
-        $this->assertSame("agent-id", $parent->id);
-        $this->assertTrue($parent->isAgent());
-        $this->assertSame(["type" => "agent_id", "agent_id" => "agent-id"], $parent->toArray());
-    }
-
     /**
      * @param array{
-     *      type: "page_id"|"data_source_id"|"database_id"|"block_id"|"workspace"|"agent_id",
+     *      type: "page_id"|"data_source_id"|"database_id"|"block_id"|"workspace",
      *      page_id?: string,
      *      data_source_id?: string,
      *      database_id?: string,
      *      block_id?: string,
      *      workspace?: true,
-     *      agent_id?: string,
      * } $array
      */
     #[DataProvider("parentArrays")]
@@ -115,7 +104,6 @@ class BlockParentTest extends TestCase
             "database"    => [["type" => "database_id", "database_id" => "database-id"]],
             "block"       => [["type" => "block_id", "block_id" => "block-id"]],
             "workspace"   => [["type" => "workspace", "workspace" => true]],
-            "agent"       => [["type" => "agent_id", "agent_id" => "agent-id"]],
         ];
     }
 }
