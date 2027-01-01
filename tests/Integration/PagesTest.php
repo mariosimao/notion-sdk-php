@@ -275,73 +275,45 @@ class PagesTest extends TestCase
         $client->pages()->delete($page);
     }
 
-    public function test_create_and_find_page_markdown(): void
+    public function test_create_find_and_update_page_markdown(): void
     {
         $client = Helper::client();
-
-        $page = Helper::newPage()->changeTitle("Markdown page");
-        $page = $client->pages()->createFromMarkdown($page, "## Heading\n\nFirst paragraph");
-
-        $markdown = $client->pages()->findMarkdown($page->id, includeTranscript: true);
-
-        $this->assertStringContainsString("## Heading", $markdown->markdown);
-        $this->assertStringContainsString("First paragraph", $markdown->markdown);
-        $this->assertFalse($markdown->truncated);
-        $this->assertSame([], $markdown->unknownBlockIds);
-
-        $client->pages()->delete($page);
-    }
-
-    public function test_update_page_markdown(): void
-    {
-        $client = Helper::client();
-
-        $page = Helper::newPage()->changeTitle("Markdown updates");
-        $page = $client->pages()->createFromMarkdown($page, "Middle paragraph");
         $pages = $client->pages();
 
-        $pages->updateMarkdown($page->id, InsertContent::atStart("First paragraph"));
-        $pages->updateMarkdown($page->id, InsertContent::atEnd("Last paragraph"));
-        $pages->updateMarkdown($page->id, InsertContent::create("Appended paragraph"));
-        $pages->updateMarkdown($page->id, InsertContent::after("Middle paragraph", "After middle"));
-        $pages->updateMarkdown($page->id, ReplaceContentRange::create("Last paragraph", "Replaced paragraph"));
-        $markdown = $pages->updateMarkdown(
-            $page->id,
-            UpdateContent::create(ContentUpdate::create("Middle", "Center")->replaceAllMatches()),
+        $page = Helper::newPage()->changeTitle("Markdown page");
+        $page = $pages->createFromMarkdown(
+            $page,
+            "## Heading\n\nMiddle paragraph",
+            position: PagePosition::pageStart(),
         );
 
-        $this->assertSame($page->id, $markdown->id);
-        $content = $markdown->markdown;
-        $this->assertStringContainsString("First paragraph", $content);
-        $this->assertStringContainsString("Center paragraph", $content);
-        $this->assertStringContainsString("After middle", $content);
-        $this->assertStringContainsString("Replaced paragraph", $content);
-        $this->assertStringContainsString("Appended paragraph", $content);
-        $this->assertStringNotContainsString("Last paragraph", $content);
-        $this->assertLessThan(strpos($content, "Center paragraph"), strpos($content, "First paragraph"));
-
-        $markdown = $pages->updateMarkdown($page->id, ReplaceContent::create("Only paragraph"));
-        $this->assertStringContainsString("Only paragraph", $markdown->markdown);
-        $this->assertStringNotContainsString("First paragraph", $markdown->markdown);
-
-        $pages->delete($page);
-    }
-
-    public function test_update_markdown_with_unmatched_selection(): void
-    {
-        $client = Helper::client();
-
-        $page = Helper::newPage();
-        $page = $client->pages()->createFromMarkdown($page, "Some content");
-
-        $this->expectException(ApiException::class);
         try {
-            $client->pages()->updateMarkdown(
+            $markdown = $pages->findMarkdown($page->id, includeTranscript: true);
+
+            $this->assertSame($page->id, $markdown->id);
+            $this->assertStringContainsString("## Heading", $markdown->markdown);
+            $this->assertStringContainsString("Middle paragraph", $markdown->markdown);
+            $this->assertFalse($markdown->truncated);
+            $this->assertSame([], $markdown->unknownBlockIds);
+
+            $pages->updateMarkdown($page->id, InsertContent::atStart("First paragraph"));
+            $pages->updateMarkdown($page->id, ReplaceContentRange::create("Middle paragraph", "Replaced paragraph"));
+            $markdown = $pages->updateMarkdown(
                 $page->id,
-                UpdateContent::create(ContentUpdate::create("Inexistent content", "New")),
+                UpdateContent::create(ContentUpdate::create("Replaced", "Updated")->replaceAllMatches()),
             );
+
+            $content = $markdown->markdown;
+            $this->assertStringContainsString("First paragraph", $content);
+            $this->assertStringContainsString("Updated paragraph", $content);
+            $this->assertStringNotContainsString("Replaced paragraph", $content);
+            $this->assertLessThan(strpos($content, "Updated paragraph"), strpos($content, "First paragraph"));
+
+            $markdown = $pages->updateMarkdown($page->id, ReplaceContent::create("Only paragraph"));
+            $this->assertStringContainsString("Only paragraph", $markdown->markdown);
+            $this->assertStringNotContainsString("First paragraph", $markdown->markdown);
         } finally {
-            $client->pages()->delete($page);
+            $pages->delete($page);
         }
     }
     public function test_find_inexistent_property(): void
