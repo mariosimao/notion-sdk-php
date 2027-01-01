@@ -87,6 +87,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - Encode URL path segments and reject dot segments (`.` / `..`) to prevent cross-resource path traversal (#583).
 
+## [1.17.2] 2027-01-01
+
+### Security
+- Encode URL path segments and reject dot segments (`.` / `..`) to prevent cross-resource path traversal (#582).
+
+## [1.17.1] 2026-09-02
+
+### Fixed
+- `ValueError` when parsing rich text mentions of type `custom_emoji` (#426).
+
+## [1.17.0] 2026-03-11
+
+### Fixed
+- Broken API requests after breaking change on archived property (#419)
+
 ## [v1.16.0] 2026-01-11
 
 ### Added
@@ -572,4 +587,9 @@ Update documentation website URL (#364)
 [1.12.0]: https://github.com/mariosimao/notion-sdk-php/releases/tag/v1.12.0
 [1.13.0]: https://github.com/mariosimao/notion-sdk-php/releases/tag/v1.13.0
 [1.14.0]: https://github.com/mariosimao/notion-sdk-php/releases/tag/v1.14.0
-[Unreleased]: https://github.com/mariosimao/notion-sdk-php/compare/v1.14.0...HEAD
+[1.15.0]: https://github.com/mariosimao/notion-sdk-php/releases/tag/v1.15.0
+[1.16.0]: https://github.com/mariosimao/notion-sdk-php/releases/tag/v1.16.0
+[1.17.0]: https://github.com/mariosimao/notion-sdk-php/releases/tag/v1.17.0
+[1.17.1]: https://github.com/mariosimao/notion-sdk-php/releases/tag/v1.17.1
+[1.17.2]: https://github.com/mariosimao/notion-sdk-php/releases/tag/v1.17.2
+[Unreleased]: https://github.com/mariosimao/notion-sdk-php/compare/v1.17.2...HEAD
