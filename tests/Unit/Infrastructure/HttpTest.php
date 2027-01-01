@@ -171,6 +171,69 @@ final class HttpTest extends TestCase
         );
     }
 
+    public function test_file_uploads_client_encodes_path_parameters(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], $this->fileUploadJson()),
+            new Response(200, [], $this->fileUploadJson()),
+            new Response(200, [], $this->fileUploadJson()),
+        ]);
+        $client = new Client(["handler" => HandlerStack::create($mock)]);
+        $factory = new HttpFactory();
+        $config = Configuration::createFromPsrImplementations("secret_123", $client, $factory);
+        $notion = Notion::createFromConfig($config);
+
+        $notion->fileUploads()->find("../users/me");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame(
+            "https://api.notion.com/v1/file_uploads/..%2Fusers%2Fme",
+            (string) $request->getUri(),
+        );
+
+        $notion->fileUploads()->complete("../users/me");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame(
+            "https://api.notion.com/v1/file_uploads/..%2Fusers%2Fme/complete",
+            (string) $request->getUri(),
+        );
+
+        $notion->fileUploads()->sendSinglePart("../users/me", "test.txt", "hello");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame(
+            "https://api.notion.com/v1/file_uploads/..%2Fusers%2Fme/send",
+            (string) $request->getUri(),
+        );
+    }
+
+    public function test_create_request_allows_uri_without_path(): void
+    {
+        $client = new Client();
+        $factory = new HttpFactory();
+        $config = Configuration::createFromPsrImplementations("secret_123", $client, $factory);
+
+        $request = Http::createRequest("https://api.notion.com", $config);
+
+        $this->assertSame("https://api.notion.com", (string) $request->getUri());
+    }
+
+    private function fileUploadJson(): string
+    {
+        return '{
+            "object": "file_upload",
+            "id": "a7e80c0b-a766-43c3-a9e9-21ce94595e0e",
+            "created_time": "2023-01-11T21:04:00.000Z",
+            "last_edited_time": "2023-01-11T21:04:00.000Z",
+            "expiry_time": null,
+            "status": "uploaded",
+            "filename": "test.txt",
+            "content_type": "text/plain",
+            "content_length": 5
+        }';
+    }
+
     private function paragraphBlockJson(): string
     {
         return '{
