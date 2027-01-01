@@ -7,12 +7,14 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Response;
+use InvalidArgumentException;
 use Notion\Configuration;
 use Notion\Exceptions\ConflictException;
 use Notion\Infrastructure\Http;
 use Notion\Notion;
 use Notion\Pages\Page;
 use Notion\Pages\PageParent;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class HttpTest extends TestCase
@@ -90,6 +92,206 @@ final class HttpTest extends TestCase
 
         $this->expectException(ConflictException::class);
         $notion->pages()->create($page);
+    }
+
+    public function test_encode_path_segment_preserves_normal_ids_and_encodes_reserved_characters(): void
+    {
+        $this->assertSame(
+            "ff747ce6-bb89-4c54-80c3-a248a2c78bd9",
+            Http::encodePathSegment("ff747ce6-bb89-4c54-80c3-a248a2c78bd9"),
+        );
+        $this->assertSame(
+            "..%2Fcomments%2Fcomment1",
+            Http::encodePathSegment("../comments/comment1"),
+        );
+        $this->assertSame(
+            "block1%3Ffoo%3Dbar%23frag",
+            Http::encodePathSegment("block1?foo=bar#frag"),
+        );
+    }
+
+    #[DataProvider("dotSegmentProvider")]
+    public function test_encode_path_segment_rejects_dot_segments(string $segment): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        Http::encodePathSegment($segment);
+    }
+
+    #[DataProvider("dotSegmentProvider")]
+    public function test_create_request_rejects_dot_segments_in_uri(string $segment): void
+    {
+        $client = new Client();
+        $factory = new HttpFactory();
+        $config = Configuration::createFromPsrImplementations("secret_123", $client, $factory);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        Http::createRequest("https://api.notion.com/v1/blocks/{$segment}/children", $config);
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function dotSegmentProvider(): array
+    {
+        return [
+            "single dot" => ["."],
+            "double dot" => [".."],
+            "percent-encoded single dot" => ["%2e"],
+            "uppercase percent-encoded single dot" => ["%2E"],
+            "percent-encoded double dot" => ["%2e%2e"],
+            "mixed percent-encoded double dot" => [".%2e"],
+            "double-encoded double dot" => ["%252e%252e"],
+        ];
+    }
+
+    public function test_blocks_delete_encodes_path_traversal_payload(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], $this->paragraphBlockJson()),
+        ]);
+        $client = new Client(["handler" => HandlerStack::create($mock)]);
+        $factory = new HttpFactory();
+        $config = Configuration::createFromPsrImplementations("secret_123", $client, $factory);
+        $notion = Notion::createFromConfig($config);
+
+        $notion->blocks()->delete("../comments/comment1");
+
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame("DELETE", $request->getMethod());
+        $this->assertSame(
+            "https://api.notion.com/v1/blocks/..%2Fcomments%2Fcomment1",
+            (string) $request->getUri(),
+        );
+    }
+
+    public function test_blocks_delete_rejects_dot_segment(): void
+    {
+        $mock = new MockHandler([]);
+        $client = new Client(["handler" => HandlerStack::create($mock)]);
+        $factory = new HttpFactory();
+        $config = Configuration::createFromPsrImplementations("secret_123", $client, $factory);
+        $notion = Notion::createFromConfig($config);
+
+        $this->expectException(InvalidArgumentException::class);
+        $notion->blocks()->delete("..");
+    }
+
+    public function test_resource_clients_encode_path_and_query_parameters(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], $this->createdPageJson()),
+            new Response(200, [], '{"object":"property_item","id":"p1","type":"number","number":1}'),
+            new Response(200, [], '{"object":"list","results":[]}'),
+        ]);
+        $client = new Client(["handler" => HandlerStack::create($mock)]);
+        $factory = new HttpFactory();
+        $config = Configuration::createFromPsrImplementations("secret_123", $client, $factory);
+        $notion = Notion::createFromConfig($config);
+
+        $notion->pages()->find("../users/me");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame(
+            "https://api.notion.com/v1/pages/..%2Fusers%2Fme",
+            (string) $request->getUri(),
+        );
+
+        $notion->pages()->findProperty("../blocks/b1", "../prop?x=1");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame(
+            "https://api.notion.com/v1/pages/..%2Fblocks%2Fb1/properties/..%2Fprop%3Fx%3D1",
+            (string) $request->getUri(),
+        );
+
+        $notion->comments()->list("block1&start_cursor=evil#frag");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame(
+            "https://api.notion.com/v1/comments?block_id=block1%26start_cursor%3Devil%23frag",
+            (string) $request->getUri(),
+        );
+    }
+
+    public function test_file_uploads_client_encodes_path_parameters(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], $this->fileUploadJson()),
+            new Response(200, [], $this->fileUploadJson()),
+            new Response(200, [], $this->fileUploadJson()),
+        ]);
+        $client = new Client(["handler" => HandlerStack::create($mock)]);
+        $factory = new HttpFactory();
+        $config = Configuration::createFromPsrImplementations("secret_123", $client, $factory);
+        $notion = Notion::createFromConfig($config);
+
+        $notion->fileUploads()->find("../users/me");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame(
+            "https://api.notion.com/v1/file_uploads/..%2Fusers%2Fme",
+            (string) $request->getUri(),
+        );
+
+        $notion->fileUploads()->complete("../users/me");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame(
+            "https://api.notion.com/v1/file_uploads/..%2Fusers%2Fme/complete",
+            (string) $request->getUri(),
+        );
+
+        $notion->fileUploads()->sendSinglePart("../users/me", "test.txt", "hello");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame(
+            "https://api.notion.com/v1/file_uploads/..%2Fusers%2Fme/send",
+            (string) $request->getUri(),
+        );
+    }
+
+    public function test_create_request_allows_uri_without_path(): void
+    {
+        $client = new Client();
+        $factory = new HttpFactory();
+        $config = Configuration::createFromPsrImplementations("secret_123", $client, $factory);
+
+        $request = Http::createRequest("https://api.notion.com", $config);
+
+        $this->assertSame("https://api.notion.com", (string) $request->getUri());
+    }
+
+    private function fileUploadJson(): string
+    {
+        return '{
+            "object": "file_upload",
+            "id": "a7e80c0b-a766-43c3-a9e9-21ce94595e0e",
+            "created_time": "2023-01-11T21:04:00.000Z",
+            "last_edited_time": "2023-01-11T21:04:00.000Z",
+            "expiry_time": null,
+            "status": "uploaded",
+            "filename": "test.txt",
+            "content_type": "text/plain",
+            "content_length": 5
+        }';
+    }
+
+    private function paragraphBlockJson(): string
+    {
+        return '{
+            "object": "block",
+            "id": "04a13895-f072-4814-8af7-cd11af127040",
+            "created_time": "2023-01-11T21:04:00.000Z",
+            "last_edited_time": "2023-01-11T21:04:00.000Z",
+            "in_trash": true,
+            "has_children": false,
+            "type": "paragraph",
+            "paragraph": {
+                "rich_text": [],
+                "color": "default"
+            }
+        }';
     }
 
     private function conflictErrorJson(): string

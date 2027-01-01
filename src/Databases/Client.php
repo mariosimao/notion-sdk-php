@@ -22,6 +22,7 @@ final readonly class Client
 
     public function find(string $databaseId): Database
     {
+        $databaseId = Http::encodePathSegment($databaseId);
         $url = "https://api.notion.com/v1/databases/{$databaseId}";
         $request = Http::createRequest($url, $this->config);
 
@@ -80,7 +81,7 @@ final readonly class Client
             unset($data["cover"]);
         }
 
-        $databaseId = $database->id;
+        $databaseId = Http::encodePathSegment($database->id);
         $url = "https://api.notion.com/v1/databases/{$databaseId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")
@@ -96,7 +97,7 @@ final readonly class Client
 
     public function delete(Database $database): Database
     {
-        $databaseId = $database->id;
+        $databaseId = Http::encodePathSegment($database->id);
         $url = "https://api.notion.com/v1/databases/{$databaseId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")

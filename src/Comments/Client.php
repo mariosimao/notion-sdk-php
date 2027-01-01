@@ -27,7 +27,8 @@ final readonly class Client
      */
     public function list(string $id): array
     {
-        $url = "https://api.notion.com/v1/comments?block_id={$id}";
+        $query = http_build_query(["block_id" => $id], "", "&", PHP_QUERY_RFC3986);
+        $url = "https://api.notion.com/v1/comments?{$query}";
         $request = Http::createRequest($url, $this->config);
 
         /** @psalm-var array{ results: CommentJson[] } $body */
