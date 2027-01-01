@@ -221,6 +221,7 @@ final class HttpTest extends TestCase
             new Response(200, [], '{"object":"property_item","id":"p1","type":"number","number":1}'),
             new Response(200, [], $this->createdPageJson()),
             new Response(200, [], '{"object":"list","results":[]}'),
+            new Response(200, [], '{"templates":[],"has_more":false,"next_cursor":null}'),
         ]);
         $client = new Client(["handler" => HandlerStack::create($mock)]);
         $factory = new HttpFactory();
@@ -257,6 +258,15 @@ final class HttpTest extends TestCase
         $this->assertNotNull($request);
         $this->assertSame(
             "https://api.notion.com/v1/comments?block_id=block1%26start_cursor%3Devil%23frag",
+            (string) $request->getUri(),
+        );
+
+        $notion->dataSources()->listTemplates("../users/me", name: "Bug report");
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame("GET", $request->getMethod());
+        $this->assertSame(
+            "https://api.notion.com/v1/data_sources/..%2Fusers%2Fme/templates?name=Bug%20report",
             (string) $request->getUri(),
         );
     }

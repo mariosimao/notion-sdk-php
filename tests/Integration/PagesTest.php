@@ -2,6 +2,7 @@
 
 namespace Notion\Test\Integration;
 
+use Notion\Blocks\Paragraph;
 use Notion\Common\Emoji;
 use Notion\Databases\Database;
 use Notion\Databases\DatabaseParent;
@@ -11,6 +12,7 @@ use Notion\DataSources\Properties\Relation as RelationDataSourceProperty;
 use Notion\Exceptions\ApiException;
 use Notion\Pages\Page;
 use Notion\Pages\PageParent;
+use Notion\Pages\PageTemplate;
 use Notion\Pages\Properties\Relation;
 use Notion\Pages\PropertyItems\PropertyItemList;
 use Notion\Pages\PropertyItems\TitlePropertyItem;
@@ -209,6 +211,23 @@ class PagesTest extends TestCase
 
         $client->pages()->delete($movedToPage);
         $client->databases()->delete($database);
+    }
+
+    public function test_create_page_without_template_and_erase_content(): void
+    {
+        $client = Helper::client();
+
+        $page = Helper::newPage()->changeTitle("Page without template");
+        $page = $client->pages()->create($page, template: PageTemplate::none());
+
+        $this->assertSame("Page without template", $page->title()?->toString());
+
+        $client->blocks()->append($page->id, [Paragraph::fromString("Content to be erased")]);
+        $page = $client->pages()->update($page, eraseContent: true);
+
+        $this->assertEmpty($client->blocks()->findChildren($page->id));
+
+        $client->pages()->delete($page);
     }
 
     public function test_find_inexistent_property(): void

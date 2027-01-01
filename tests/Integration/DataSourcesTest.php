@@ -269,6 +269,24 @@ class DataSourcesTest extends TestCase
         $this->assertNotNull($dueDate->date);
     }
 
+    public function test_list_templates(): void
+    {
+        $database = $this->newDatabase();
+        $dataSourceId = $database->dataSources[0]->id;
+        $client = Helper::client();
+
+        $templates = $client->dataSources()->listTemplates($dataSourceId, pageSize: 10);
+        $filtered = $client->dataSources()->listTemplates($dataSourceId, name: "Inexistent template");
+
+        $client->databases()->delete($database);
+
+        $this->assertEmpty($templates->templates);
+        $this->assertFalse($templates->hasMore);
+        $this->assertNull($templates->nextCursor);
+        $this->assertNull($templates->defaultTemplate());
+        $this->assertEmpty($filtered->templates);
+    }
+
     private static function moviesDataSource(string $databaseId): DataSource
     {
         $categories = [
