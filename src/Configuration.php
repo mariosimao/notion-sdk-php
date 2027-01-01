@@ -57,7 +57,7 @@ final readonly class Configuration
         );
     }
 
-    public function withRetryPolicy(RetryPolicy $retryPolicy): self
+    public function changeRetryPolicy(RetryPolicy $retryPolicy): self
     {
         $properties = $this->properties();
         $properties["retryPolicy"] = $retryPolicy;
@@ -65,9 +65,9 @@ final readonly class Configuration
         return new self(...$properties);
     }
 
-    public function withoutRetries(): self
+    public function disableRetries(): self
     {
-        return $this->withRetryPolicy(RetryPolicy::none());
+        return $this->changeRetryPolicy(RetryPolicy::none());
     }
 
     /** @psalm-return ConfigProperties */

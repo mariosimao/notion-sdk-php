@@ -33,17 +33,17 @@ final class ConfigurationTest extends TestCase
         $this->assertSame($factory, $config->requestFactory);
     }
 
-    public function test_with_retry_policy(): void
+    public function test_change_retry_policy(): void
     {
         $policy = RetryPolicy::create(maxRetries: 5);
-        $config = Configuration::create("secret_123abc")->withRetryPolicy($policy);
+        $config = Configuration::create("secret_123abc")->changeRetryPolicy($policy);
 
         $this->assertSame($policy, $config->retryPolicy);
     }
 
-    public function test_without_retries(): void
+    public function test_disable_retries(): void
     {
-        $config = Configuration::create("secret_123abc")->withoutRetries();
+        $config = Configuration::create("secret_123abc")->disableRetries();
 
         $this->assertSame(0, $config->retryPolicy->maxRetries);
     }

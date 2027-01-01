@@ -19,7 +19,7 @@ final class Helper
         }
 
         $config = Configuration::create($token)
-            ->withRetryPolicy(RetryPolicy::create(maxRetries: 10));
+            ->changeRetryPolicy(RetryPolicy::create(maxRetries: 10));
 
         return Notion::createFromConfig($config);
     }

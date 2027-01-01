@@ -50,7 +50,7 @@ use Notion\RetryPolicy;
 $token = $_ENV["NOTION_TOKEN"];
 
 $config = Configuration::create($token)
-    ->withRetryPolicy(RetryPolicy::create(
+    ->changeRetryPolicy(RetryPolicy::create(
         maxRetries: 5,
         initialDelayMs: 500,
         maxDelayMs: 30000,
@@ -64,7 +64,7 @@ $notion = Notion::createFromConfig($config);
 ```php
 $token = $_ENV["NOTION_TOKEN"];
 
-$config = Configuration::create($token)->withoutRetries();
+$config = Configuration::create($token)->disableRetries();
 
 $notion = Notion::createFromConfig($config);
 ```

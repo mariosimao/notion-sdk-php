@@ -220,7 +220,7 @@ final class HttpTest extends TestCase
             "secret_123",
             new Client(["handler" => HandlerStack::create($mock)]),
             new HttpFactory(),
-        )->withoutRetries();
+        )->disableRetries();
 
         $this->expectException(ApiException::class);
         Notion::createFromConfig($config)->pages()->create(Page::create(PageParent::workspace()));
@@ -236,7 +236,7 @@ final class HttpTest extends TestCase
         $client = new Client(["handler" => $stack]);
         $policy = RetryPolicy::create(maxRetries: 2, initialDelayMs: 0, maxDelayMs: 0);
         $config = Configuration::createFromPsrImplementations("secret_123", $client, new HttpFactory())
-            ->withRetryPolicy($policy);
+            ->changeRetryPolicy($policy);
 
         return Notion::createFromConfig($config);
     }
