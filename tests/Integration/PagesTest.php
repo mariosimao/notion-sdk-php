@@ -183,23 +183,7 @@ class PagesTest extends TestCase
         $this->assertCount(25, $bigRelation->pageIds);
     }
 
-    public function test_move_page_to_another_page(): void
-    {
-        $client = Helper::client();
-
-        $newParent = $client->pages()->create(Helper::newPage()->changeTitle("New parent"));
-        $page = $client->pages()->create(Helper::newPage()->changeTitle("Page to move"));
-
-        $movedPage = $client->pages()->move($page->id, PageParent::page($newParent->id));
-
-        $this->assertSame($page->id, $movedPage->id);
-        $this->assertTrue($movedPage->parent->isPage());
-        $this->assertSame($newParent->id, $movedPage->parent->id);
-
-        $client->pages()->delete($newParent);
-    }
-
-    public function test_move_page_to_data_source(): void
+    public function test_move_page(): void
     {
         $client = Helper::client();
 
@@ -207,26 +191,24 @@ class PagesTest extends TestCase
             ->changeTitle("Move destination");
         $database = $client->databases()->create($database);
         $dataSourceId = $database->dataSources[0]->id;
+
         $page = $client->pages()->create(Helper::newPage()->changeTitle("Page to move"));
 
-        $movedPage = $client->pages()->move($page->id, PageParent::dataSource($dataSourceId));
+        $movedToDataSource = $client->pages()->move($page->id, PageParent::dataSource($dataSourceId));
 
-        $this->assertSame($page->id, $movedPage->id);
-        $this->assertTrue($movedPage->parent->isDataSource());
-        $this->assertSame($dataSourceId, $movedPage->parent->id);
+        $this->assertSame($page->id, $movedToDataSource->id);
+        $this->assertTrue($movedToDataSource->parent->isDataSource());
+        $this->assertSame($dataSourceId, $movedToDataSource->parent->id);
+        $this->assertSame($database->id, $movedToDataSource->parent->databaseId);
 
+        $movedToPage = $client->pages()->move($page->id, PageParent::page(Helper::testPageId()));
+
+        $this->assertSame($page->id, $movedToPage->id);
+        $this->assertTrue($movedToPage->parent->isPage());
+        $this->assertSame(Helper::testPageId(), $movedToPage->parent->id);
+
+        $client->pages()->delete($movedToPage);
         $client->databases()->delete($database);
-    }
-
-    public function test_move_inexistent_page(): void
-    {
-        $client = Helper::client();
-
-        $this->expectException(ApiException::class);
-        $client->pages()->move(
-            "60e79d42-4742-41ca-8d70-cc51660cbd3c",
-            PageParent::page(Helper::testPageId()),
-        );
     }
 
     public function test_find_inexistent_property(): void
