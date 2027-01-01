@@ -352,8 +352,16 @@ final class HttpTest extends TestCase
             new Response(200, [], $this->createdPageJson()),
             new Response(200, [], '{"object":"list","results":[]}'),
             new Response(200, [], '{"templates":[],"has_more":false,"next_cursor":null}'),
-            new Response(200, [], '{"object":"page_markdown","id":"p1","markdown":"# Hi","truncated":false,"unknown_block_ids":[]}'),
-            new Response(200, [], '{"object":"page_markdown","id":"p1","markdown":"# Hi","truncated":false,"unknown_block_ids":[]}'),
+            new Response(
+                200,
+                [],
+                '{"object":"page_markdown","id":"p1","markdown":"# Hi","truncated":false,"unknown_block_ids":[]}',
+            ),
+            new Response(
+                200,
+                [],
+                '{"object":"page_markdown","id":"p1","markdown":"# Hi","truncated":false,"unknown_block_ids":[]}',
+            ),
         ]);
         $client = new Client(["handler" => HandlerStack::create($mock)]);
         $factory = new HttpFactory();
