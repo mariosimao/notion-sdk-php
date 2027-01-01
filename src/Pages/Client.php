@@ -6,6 +6,8 @@ use Notion\Blocks\BlockInterface;
 use Notion\Blocks\Client as BlocksClient;
 use Notion\Configuration;
 use Notion\Infrastructure\Http;
+use Notion\Pages\Markdown\MarkdownUpdateInterface;
+use Notion\Pages\Markdown\PageMarkdown;
 use Notion\Pages\Properties\CreatedBy;
 use Notion\Pages\Properties\CreatedTime;
 use Notion\Pages\Properties\Formula;
@@ -21,6 +23,7 @@ use Notion\Pages\PropertyItems\PropertyItemList;
 
 /**
  * @psalm-import-type PageJson from Page
+ * @psalm-import-type PageMarkdownJson from PageMarkdown
  */
 final readonly class Client
 {
@@ -87,24 +90,73 @@ final readonly class Client
         PageTemplate|null $template = null,
         PagePosition|null $position = null,
     ): Page {
-        $data = [
-            "in_trash" => $page->inTrash,
-            "icon" => $page->icon?->toArray(),
-            "cover" => $page->cover?->toArray(),
-            "properties" => array_map(fn(PropertyInterface $p) => $p->toArray(), $page->properties),
-            "parent" => $this->serializeParent($page->parent),
-        ];
+        $extra = [];
 
         if (!empty($content)) {
-            $data["children"] = array_map(
+            $extra["children"] = array_map(
                 fn(BlockInterface $b) => BlocksClient::stripReadOnlyFields($b->toArray()),
                 $content,
             );
         }
 
         if ($template !== null) {
-            $data["template"] = $template->toArray();
+            $extra["template"] = $template->toArray();
         }
+
+        return $this->sendCreate($page, $extra, $position);
+    }
+
+    /** @param string $markdown Page content in Notion enhanced markdown. */
+    public function createFromMarkdown(
+        Page $page,
+        string $markdown,
+        PagePosition|null $position = null,
+    ): Page {
+        return $this->sendCreate($page, [ "markdown" => $markdown ], $position);
+    }
+
+    public function findMarkdown(string $pageId, bool $includeTranscript = false): PageMarkdown
+    {
+        $pageId = Http::encodePathSegment($pageId);
+        $url = "https://api.notion.com/v1/pages/{$pageId}/markdown";
+        if ($includeTranscript) {
+            $url .= "?include_transcript=true";
+        }
+
+        $request = Http::createRequest($url, $this->config);
+
+        /** @psalm-var PageMarkdownJson $body */
+        $body = Http::sendRequest($request, $this->config);
+
+        return PageMarkdown::fromArray($body);
+    }
+
+    public function updateMarkdown(string $pageId, MarkdownUpdateInterface $update): PageMarkdown
+    {
+        $pageId = Http::encodePathSegment($pageId);
+        $url = "https://api.notion.com/v1/pages/{$pageId}/markdown";
+        $request = Http::createRequest($url, $this->config)
+            ->withMethod("PATCH")
+            ->withHeader("Content-Type", "application/json");
+        $request->getBody()->write(json_encode($update->toArray()));
+
+        /** @psalm-var PageMarkdownJson $body */
+        $body = Http::sendRequest($request, $this->config);
+
+        return PageMarkdown::fromArray($body);
+    }
+
+    /** @param array<string, mixed> $extra */
+    private function sendCreate(Page $page, array $extra, PagePosition|null $position = null): Page
+    {
+        $data = [
+            "in_trash" => $page->inTrash,
+            "icon" => $page->icon?->toArray(),
+            "cover" => $page->cover?->toArray(),
+            "properties" => array_map(fn(PropertyInterface $p) => $p->toArray(), $page->properties),
+            "parent" => $this->serializeParent($page->parent),
+            ...$extra,
+        ];
 
         if ($position !== null) {
             $data["position"] = $position->toArray();

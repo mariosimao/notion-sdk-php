@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Support the markdown content API with `Pages\Client::createFromMarkdown()`, `findMarkdown()`, `updateMarkdown()`, and `Notion\Pages\Markdown` models (#470).
 - Support Notion's retry policy with `Notion\RetryPolicy`, `Configuration::changeRetryPolicy()`, and `Configuration::disableRetries()` (#469).
 - Support integration webhooks with typed event payloads and signature verification (#463).
 - Support positioning a newly created page with `Notion\Pages\PagePosition` and `Pages\Client::create()` (#467).

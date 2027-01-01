@@ -12,6 +12,11 @@ use Notion\DataSources\DataSource;
 use Notion\DataSources\DataSourceParent;
 use Notion\DataSources\Properties\Relation as RelationDataSourceProperty;
 use Notion\Exceptions\ApiException;
+use Notion\Pages\Markdown\ContentUpdate;
+use Notion\Pages\Markdown\InsertContent;
+use Notion\Pages\Markdown\ReplaceContent;
+use Notion\Pages\Markdown\ReplaceContentRange;
+use Notion\Pages\Markdown\UpdateContent;
 use Notion\Pages\Page;
 use Notion\Pages\PageParent;
 use Notion\Pages\PagePosition;
@@ -270,6 +275,47 @@ class PagesTest extends TestCase
         $client->pages()->delete($page);
     }
 
+    public function test_create_find_and_update_page_markdown(): void
+    {
+        $client = Helper::client();
+        $pages = $client->pages();
+
+        $page = Helper::newPage()->changeTitle("Markdown page");
+        $page = $pages->createFromMarkdown(
+            $page,
+            "## Heading\n\nMiddle paragraph",
+            position: PagePosition::pageStart(),
+        );
+
+        try {
+            $markdown = $pages->findMarkdown($page->id, includeTranscript: true);
+
+            $this->assertSame($page->id, $markdown->id);
+            $this->assertStringContainsString("## Heading", $markdown->markdown);
+            $this->assertStringContainsString("Middle paragraph", $markdown->markdown);
+            $this->assertFalse($markdown->truncated);
+            $this->assertSame([], $markdown->unknownBlockIds);
+
+            $pages->updateMarkdown($page->id, InsertContent::atStart("First paragraph"));
+            $pages->updateMarkdown($page->id, ReplaceContentRange::create("Middle paragraph", "Replaced paragraph"));
+            $markdown = $pages->updateMarkdown(
+                $page->id,
+                UpdateContent::create(ContentUpdate::create("Replaced", "Updated")->replaceAllMatches()),
+            );
+
+            $content = $markdown->markdown;
+            $this->assertStringContainsString("First paragraph", $content);
+            $this->assertStringContainsString("Updated paragraph", $content);
+            $this->assertStringNotContainsString("Replaced paragraph", $content);
+            $this->assertLessThan(strpos($content, "Updated paragraph"), strpos($content, "First paragraph"));
+
+            $markdown = $pages->updateMarkdown($page->id, ReplaceContent::create("Only paragraph"));
+            $this->assertStringContainsString("Only paragraph", $markdown->markdown);
+            $this->assertStringNotContainsString("First paragraph", $markdown->markdown);
+        } finally {
+            $pages->delete($page);
+        }
+    }
     public function test_find_inexistent_property(): void
     {
         $client = Helper::client();
