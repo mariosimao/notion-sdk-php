@@ -349,11 +349,23 @@ class EventTest extends TestCase
         Event::fromJson("{not json");
     }
 
-    public function test_json_that_is_not_an_object(): void
+    /** @return array<string, array{string}> */
+    public static function invalidPayloadJsonProvider(): array
+    {
+        return [
+            "scalar string" => ['"page.created"'],
+            "json array" => ['[]'],
+            "verification handshake" => ['{"verification_token":"secret_token"}'],
+            "non-string type" => ['{"type":123}'],
+        ];
+    }
+
+    #[DataProvider("invalidPayloadJsonProvider")]
+    public function test_invalid_payload_structure(string $json): void
     {
         $this->expectException(WebhookException::class);
 
-        Event::fromJson("\"page.created\"");
+        Event::fromJson($json);
     }
 
     /**

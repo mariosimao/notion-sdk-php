@@ -77,7 +77,7 @@ final readonly class Event
             throw WebhookException::invalidPayload($e);
         }
 
-        if (!is_array($array)) {
+        if (!is_array($array) || !isset($array["type"]) || !is_string($array["type"])) {
             throw WebhookException::invalidPayload();
         }
 
