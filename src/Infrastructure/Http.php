@@ -39,7 +39,7 @@ final readonly class Http
     public static function filterPropertiesQuery(array $propertyIds): string
     {
         return implode("&", array_map(
-            fn (string $id) => "filter_properties=" . rawurlencode($id),
+            fn (string $id) => "filter_properties=" . rawurlencode(rawurldecode($id)),
             $propertyIds,
         ));
     }

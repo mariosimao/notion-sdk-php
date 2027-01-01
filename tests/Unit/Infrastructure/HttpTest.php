@@ -21,10 +21,10 @@ final class HttpTest extends TestCase
 {
     public function test_filter_properties_query_repeats_parameter(): void
     {
-        $query = Http::filterPropertiesQuery(["title", "%3AUPp", "a b"]);
+        $query = Http::filterPropertiesQuery(["title", "%3AUPp", "a b", "Discount %"]);
 
         $this->assertSame(
-            "filter_properties=title&filter_properties=%253AUPp&filter_properties=a%20b",
+            "filter_properties=title&filter_properties=%3AUPp&filter_properties=a%20b&filter_properties=Discount%20%25",
             $query,
         );
     }
