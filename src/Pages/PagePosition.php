@@ -43,12 +43,15 @@ final readonly class PagePosition
         ];
 
         if ($this->isAfterBlock()) {
-            $array["after_block"] = ["id" => (string) $this->blockId];
+            $array["after_block"] = ["id" => $this->blockId];
         }
 
         return $array;
     }
 
+    /**
+     * @psalm-assert-if-true string $this->blockId
+     */
     public function isAfterBlock(): bool
     {
         return $this->type === PagePositionType::AfterBlock;
