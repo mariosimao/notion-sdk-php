@@ -2,6 +2,7 @@
 
 namespace Notion\Test\Integration;
 
+use Notion\Blocks\BlockInterface;
 use Notion\Blocks\ChildPage;
 use Notion\Blocks\Paragraph;
 use Notion\Common\Emoji;
@@ -52,31 +53,33 @@ class PagesTest extends TestCase
             Helper::newPage()->changeTitle("Page with positioned children"),
             [Paragraph::fromString("First"), Paragraph::fromString("Second")],
         );
-        $parentId = PageParent::page($parent->id);
+        $childParent = PageParent::page($parent->id);
         $firstParagraphId = $client->blocks()->findChildren($parent->id)[0]->metadata()->id;
 
         $client->pages()->create(
-            Page::create($parentId)->changeTitle("End"),
+            Page::create($childParent)->changeTitle("End"),
             position: PagePosition::pageEnd(),
         );
         $client->pages()->create(
-            Page::create($parentId)->changeTitle("Start"),
+            Page::create($childParent)->changeTitle("Start"),
             position: PagePosition::pageStart(),
         );
         $client->pages()->create(
-            Page::create($parentId)->changeTitle("After first"),
+            Page::create($childParent)->changeTitle("After first"),
             position: PagePosition::afterBlock($firstParagraphId),
         );
 
         $children = $client->blocks()->findChildren($parent->id);
         $order = array_map(
-            fn($b) => $b instanceof ChildPage ? $b->title : ($b instanceof Paragraph ? $b->toString() : ""),
+            fn(BlockInterface $b): string => $b instanceof ChildPage
+                ? $b->title
+                : ($b instanceof Paragraph ? $b->toString() : ""),
             $children,
         );
 
-        $this->assertSame(["Start", "First", "After first", "Second", "End"], $order);
-
         $client->pages()->delete($parent);
+
+        $this->assertSame(["Start", "First", "After first", "Second", "End"], $order);
     }
 
     public function test_find_page(): void
