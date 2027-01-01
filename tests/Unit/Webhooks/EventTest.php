@@ -6,6 +6,7 @@ use Notion\Exceptions\WebhookException;
 use Notion\Webhooks\AuthorType;
 use Notion\Webhooks\Data\CommentData;
 use Notion\Webhooks\Data\ContentUpdatedData;
+use Notion\Webhooks\Data\FileImportErrorType;
 use Notion\Webhooks\Data\FileUploadFailedData;
 use Notion\Webhooks\Data\PagePropertiesUpdatedData;
 use Notion\Webhooks\Data\ParentData;
@@ -14,6 +15,7 @@ use Notion\Webhooks\Data\SchemaUpdatedData;
 use Notion\Webhooks\Data\TranscriptDeletedData;
 use Notion\Webhooks\Data\ViewCreatedData;
 use Notion\Webhooks\Data\ViewUpdatedData;
+use Notion\Webhooks\Data\ViewUpdatedField;
 use Notion\Webhooks\EntityType;
 use Notion\Webhooks\Event;
 use Notion\Webhooks\EventParentType;
@@ -249,7 +251,7 @@ class EventTest extends TestCase
         ]));
 
         $this->assertInstanceOf(ViewUpdatedData::class, $event->data);
-        $this->assertSame(["name", "filter"], $event->data->updatedFields);
+        $this->assertSame([ViewUpdatedField::Name, ViewUpdatedField::Filter], $event->data->updatedFields);
     }
 
     public function test_page_transcript_deleted(): void
@@ -320,7 +322,7 @@ class EventTest extends TestCase
         $this->assertSame("2025-01-01", $result->importedTime->format("Y-m-d"));
         $error = $result->error;
         $this->assertNotNull($error);
-        $this->assertSame("download_error", $error->type);
+        $this->assertSame(FileImportErrorType::DownloadError, $error->type);
         $this->assertSame("file_not_found", $error->code);
         $this->assertSame("File could not be downloaded.", $error->message);
         $this->assertNull($error->parameter);

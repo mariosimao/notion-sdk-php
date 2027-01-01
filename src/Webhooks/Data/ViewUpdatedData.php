@@ -18,7 +18,7 @@ use Notion\Webhooks\EventParent;
  */
 final readonly class ViewUpdatedData implements EventData
 {
-    /** @param list<string> $updatedFields For example `name`, `filter`, `sorts` or `configuration`. */
+    /** @param list<ViewUpdatedField> $updatedFields */
     private function __construct(
         public EventParent $parent,
         public array $updatedFields,
@@ -31,7 +31,10 @@ final readonly class ViewUpdatedData implements EventData
         /** @psalm-var ViewUpdatedDataJson $array */
         return new self(
             EventParent::fromArray($array["parent"]),
-            $array["updated_fields"],
+            array_map(
+                fn (string $field): ViewUpdatedField => ViewUpdatedField::from($field),
+                $array["updated_fields"],
+            ),
         );
     }
 }

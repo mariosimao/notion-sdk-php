@@ -15,9 +15,8 @@ namespace Notion\Webhooks\Data;
  */
 final readonly class FileImportError
 {
-    /** @param string $type One of `validation_error`, `internal_system_error`, `download_error` or `upload_error`. */
     private function __construct(
-        public string $type,
+        public FileImportErrorType $type,
         public string $code,
         public string $message,
         public string|null $parameter,
@@ -33,7 +32,7 @@ final readonly class FileImportError
     public static function fromArray(array $array): self
     {
         return new self(
-            $array["type"],
+            FileImportErrorType::from($array["type"]),
             $array["code"],
             $array["message"],
             $array["parameter"] ?? null,
