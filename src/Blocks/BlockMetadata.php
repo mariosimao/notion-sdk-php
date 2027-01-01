@@ -36,7 +36,7 @@ final readonly class BlockMetadata
         public bool $inTrash,
         public bool $hasChildren,
         public BlockType $type,
-        public BlockParent|null $parent = null,
+        public BlockParent|null $parent,
         private string|null $unknownType = null
     ) {
         /** @psalm-suppress DeprecatedProperty */
@@ -54,7 +54,7 @@ final readonly class BlockMetadata
     {
         $now = new DateTimeImmutable("now");
 
-        return new self("", $now, $now, null, null, false, false, $type);
+        return new self("", $now, $now, null, null, false, false, $type, null);
     }
 
     /**
