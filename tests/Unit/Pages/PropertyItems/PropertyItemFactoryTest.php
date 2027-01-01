@@ -26,6 +26,7 @@ use Notion\Pages\PropertyItems\TitlePropertyItem;
 use Notion\Pages\PropertyItems\UniqueIdPropertyItem;
 use Notion\Pages\PropertyItems\UnknownPropertyItem;
 use Notion\Pages\PropertyItems\UrlPropertyItem;
+use Notion\Pages\PropertyItems\VerificationPropertyItem;
 use PHPUnit\Framework\TestCase;
 
 class PropertyItemFactoryTest extends TestCase
@@ -193,8 +194,15 @@ class PropertyItemFactoryTest extends TestCase
                 ],
                 "expected" => UniqueIdPropertyItem::class,
             ],
+            "verification" => [
+                "array" => [
+                    "object" => "property_item", "id" => "22", "type" => "verification",
+                    "verification" => ["state" => "unverified", "date" => null],
+                ],
+                "expected" => VerificationPropertyItem::class,
+            ],
             "unknown" => [
-                "array" => ["object" => "property_item", "id" => "22", "type" => "unsupported_type"],
+                "array" => ["object" => "property_item", "id" => "23", "type" => "unsupported_type"],
                 "expected" => UnknownPropertyItem::class,
             ],
         ];

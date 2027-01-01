@@ -14,6 +14,7 @@ use Notion\Pages\Properties\LastEditedTime;
 use Notion\Pages\Properties\PropertyInterface;
 use Notion\Pages\Properties\PropertyType;
 use Notion\Pages\Properties\UniqueId;
+use Notion\Pages\Properties\Verification;
 use Notion\Pages\PropertyItems\PropertyItemFactory;
 use Notion\Pages\PropertyItems\PropertyItemInterface;
 use Notion\Pages\PropertyItems\PropertyItemList;
@@ -122,7 +123,15 @@ final readonly class Client
         $updatableProps = array_filter(
             $page->properties,
             function (PropertyInterface $p) use ($notUpdatableProps) {
-                return (!in_array($p->metadata()->type, $notUpdatableProps));
+                if (in_array($p->metadata()->type, $notUpdatableProps)) {
+                    return false;
+                }
+
+                if ($p instanceof Verification && ($p->isExpired() || $p->verifiedBy !== null)) {
+                    return false;
+                }
+
+                return true;
             }
         );
 

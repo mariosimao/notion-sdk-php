@@ -274,6 +274,16 @@ final readonly class PropertyCollection
         return $this->getTypedById($propertyId, Url::class);
     }
 
+    public function getVerification(string $propertyName): Verification
+    {
+        return $this->getTyped($propertyName, Verification::class);
+    }
+
+    public function getVerificationById(string $propertyId): Verification
+    {
+        return $this->getTypedById($propertyId, Verification::class);
+    }
+
     /**
      * @template T of PropertyInterface
      * @psalm-param class-string<T> $propertyType
