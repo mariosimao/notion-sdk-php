@@ -84,16 +84,12 @@ final readonly class Client
             "icon" => $page->icon?->toArray(),
             "cover" => $page->cover?->toArray(),
             "properties" => array_map(fn(PropertyInterface $p) => $p->toArray(), $page->properties),
-            "parent" => $page->parent->toArray(),
+            "parent" => $this->serializeParent($page->parent),
             "children" => array_map(
                 fn(BlockInterface $b) => BlocksClient::stripReadOnlyFields($b->toArray()),
                 $content,
             ),
         ];
-
-        if ($page->parent->isDataSource()) {
-            unset($data["parent"]["database_id"]);
-        }
 
         $data = json_encode($data);
 
@@ -161,12 +157,7 @@ final readonly class Client
 
     public function move(string $pageId, PageParent $parent): Page
     {
-        $parentData = $parent->toArray();
-        if ($parent->isDataSource()) {
-            unset($parentData["database_id"]);
-        }
-
-        $data = json_encode(["parent" => $parentData]);
+        $data = json_encode(["parent" => $this->serializeParent($parent)]);
 
         $pageId = Http::encodePathSegment($pageId);
         $url = "https://api.notion.com/v1/pages/{$pageId}/move";
@@ -186,5 +177,15 @@ final readonly class Client
         $archivedPage = $page->delete();
 
         return $this->update($archivedPage);
+    }
+
+    private function serializeParent(PageParent $parent): array
+    {
+        $parentData = $parent->toArray();
+        if ($parent->isDataSource()) {
+            unset($parentData["database_id"]);
+        }
+
+        return $parentData;
     }
 }
