@@ -122,9 +122,10 @@ final readonly class Client
             $queryParams["page_size"] = (string) $pageSize;
         }
 
+        $dataSourceId = Http::encodePathSegment($dataSourceId);
         $url = "https://api.notion.com/v1/data_sources/{$dataSourceId}/templates";
         if (!empty($queryParams)) {
-            $url .= "?" . http_build_query($queryParams);
+            $url .= "?" . http_build_query($queryParams, "", "&", PHP_QUERY_RFC3986);
         }
 
         $request = Http::createRequest($url, $this->config);
