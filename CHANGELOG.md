@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Support Notion's retry policy with `Notion\RetryPolicy`, `Configuration::changeRetryPolicy()`, and `Configuration::disableRetries()` (#469).
 - Support integration webhooks with typed event payloads and signature verification (#463).
 - Support positioning a newly created page with `Notion\Pages\PagePosition` and `Pages\Client::create()` (#467).
 - Support data source templates and content erasure with `DataSources\Client::listTemplates()`, `Notion\Pages\PageTemplate`, `Pages\Client::create()`, and `Pages\Client::update()` (#468).
@@ -41,13 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Add `changeTimeZone()` and `removeTimeZone()` methods to `Notion\Common\Date` and `Notion\Pages\Properties\Date`.
   - Add optional `$timeZone` parameter to `Date::create()`, `Date::createRange()`, `Date::now()`, `Notion\Pages\Properties\Date::create()`, and `Notion\Pages\Properties\Date::createRange()`.
   - Automatically format dates without UTC offset when an explicit named time zone is provided, preserving the distinction between an explicit IANA zone and a UTC offset.
-- Support Notion's retry policy with `Notion\RetryPolicy` (#469).
-  - Rate limited (HTTP 429) and overloaded (HTTP 529) responses are retried for every HTTP method. Requests blocked with `public_api_request_blocked` are not retried.
-  - Server errors (HTTP 500, 502, 503 and 504) are retried for `GET` and `DELETE` requests only.
-  - Conflict errors keep being retried for every HTTP method.
-  - The `Retry-After` header (seconds or HTTP date) is honored; otherwise exponential backoff with jitter is used.
-  - Retries are bounded by `maxRetries` (default `2`), `initialDelayMs` (default `1000`) and `maxDelayMs` (default `60000`).
-  - Add `Configuration::withRetryPolicy()` and `Configuration::withoutRetries()`.
 - Support template blocks (#450).
 - Support synced blocks (#449).
 - Support link to page blocks (#448).
@@ -55,21 +49,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support retrieving individual page properties (#446).
 - Support rollup data source properties (#445).
 - Support audio blocks (#444).
-- **[BREAKING]** Replace conflict-only retries with a configurable retry policy (#469).
-  - Removed `Configuration::enableRetryOnConflict()`, `Configuration::disableRetryOnConflict()` and the `retryOnConflict` and `retryOnConflictAttempts` properties in favor of `Configuration::$retryPolicy`.
-  - Default number of retries changed from `3` to `2`, and retries now wait between attempts instead of retrying immediately.
-  - Removed the `$currentAttempt` parameter from `Notion\Infrastructure\Http::sendRequest()`.
-  - **Migration instructions:**
-    - Change `$config->enableRetryOnConflict(3)` to `$config->withRetryPolicy(RetryPolicy::create(maxRetries: 3))`.
-    - Change `$config->disableRetryOnConflict()` to `$config->withoutRetries()`.
-    - Change reads of `$config->retryOnConflictAttempts` to `$config->retryPolicy->maxRetries`, and `$config->retryOnConflict` to `$config->retryPolicy->maxRetries > 0`.
-    - To keep the previous default of 3 retries, use `$config->withRetryPolicy(RetryPolicy::create(maxRetries: 3))`.
 - Add typed `Authentication` client and models for public OAuth integrations (#443).
 - Add `Notion\DataSources\Query\RelativeDate` enum for relative date filter conditions (#199).
   - Supported relative dates: `Today`, `Tomorrow`, `Yesterday`, `OneWeekAgo`, `OneWeekFromNow`, `OneMonthAgo`, and `OneMonthFromNow`.
   - `DateFilter` methods `equals()`, `before()`, `after()`, `onOrBefore()`, and `onOrAfter()` accept `RelativeDate` instances in addition to `DateTimeImmutable`.
 
 ### Changed
+- **[BREAKING]** Replace conflict-only retries with `Notion\RetryPolicy` (#469).
+  - Removed `Configuration::enableRetryOnConflict()`, `Configuration::disableRetryOnConflict()`, `Configuration::$retryOnConflict`, and `Configuration::$retryOnConflictAttempts` in favor of `Configuration::$retryPolicy`.
+  - Default retries changed from `3` to `2`, and retries now wait between attempts (`Retry-After` or exponential backoff with jitter).
+  - Removed the `$currentAttempt` parameter from `Notion\Infrastructure\Http::sendRequest()`.
+  - **Migration instructions:**
+    - Change `$config->enableRetryOnConflict(3)` to `$config->changeRetryPolicy(RetryPolicy::create(maxRetries: 3))`.
+    - Change `$config->disableRetryOnConflict()` to `$config->disableRetries()`.
+    - Change reads of `$config->retryOnConflictAttempts` to `$config->retryPolicy->maxRetries`, and `$config->retryOnConflict` to `$config->retryPolicy->maxRetries > 0`.
+    - To keep the previous default of 3 retries, use `$config->changeRetryPolicy(RetryPolicy::create(maxRetries: 3))`.
 - `Pages\Client::create()` omits `children` when no content is provided (#468).
 - **[BREAKING]** `verification` page properties are no longer parsed as `Notion\Pages\Properties\Unknown` (#461).
   - `Page::getProperty()` and `PropertyFactory::fromArray()` now return `Notion\Pages\Properties\Verification` (`PropertyType::Verification`), and `Pages\Client::findProperty()` / `PropertyItemFactory::fromArray()` now return `Notion\Pages\PropertyItems\VerificationPropertyItem` instead of `UnknownPropertyItem`.
