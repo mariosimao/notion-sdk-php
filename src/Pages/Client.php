@@ -168,6 +168,7 @@ final readonly class Client
 
         $data = json_encode(["parent" => $parentData]);
 
+        $pageId = Http::encodePathSegment($pageId);
         $url = "https://api.notion.com/v1/pages/{$pageId}/move";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("POST")
