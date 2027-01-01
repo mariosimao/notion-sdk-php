@@ -84,14 +84,20 @@ class DatabasesTest extends TestCase
             ->changeTitle("Test database");
 
         $database = $client->databases()->create($database);
+        $this->assertFalse($database->isLocked);
 
         $database = $database
             ->changeTitle("New test database title")
-            ->changeIcon(Emoji::fromString("🍀"));
+            ->changeIcon(Emoji::fromString("🍀"))
+            ->lock();
         $database = $client->databases()->update($database);
 
         $this->assertEquals("New test database title", $database->title[0]->plainText);
         $this->assertEquals("🍀", $database->icon?->emoji?->emoji);
+        $this->assertTrue($database->isLocked);
+
+        $database = $client->databases()->update($database->unlock());
+        $this->assertFalse($database->isLocked);
 
         $client->databases()->delete($database);
     }
