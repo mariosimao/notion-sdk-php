@@ -8,8 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Support verification page properties for wiki databases (#461).
-  - `Notion\Pages\Properties\Verification` exposes `state` (`VerificationState::Verified`, `Unverified` or `Expired`), the verification `date` and `verifiedBy` user.
-  - `PropertyFactory` now returns `Verification` instead of `Unknown` for `verification` properties.
 - Support public URLs on pages, databases, and data sources with nullable `$publicUrl` (#460).
 - Support `filter_properties` when retrieving pages and querying data sources (#457).
 - Support block parent metadata with `Notion\Blocks\BlockParent` and `BlockMetadata::$parent` (#453).
@@ -52,9 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **[BREAKING]** `verification` page properties are no longer parsed as `Notion\Pages\Properties\Unknown` (#461).
-  - `Page::getProperty()` and `PropertyFactory::fromArray()` now return `Notion\Pages\Properties\Verification`, and its `metadata()->type` is `PropertyType::Verification` instead of `PropertyType::Unknown`.
+  - `Page::getProperty()` and `PropertyFactory::fromArray()` now return `Notion\Pages\Properties\Verification` (`PropertyType::Verification`), and `Pages\Client::findProperty()` / `PropertyItemFactory::fromArray()` now return `Notion\Pages\PropertyItems\VerificationPropertyItem` instead of `UnknownPropertyItem`.
   - **Migration instructions:**
-    - Replace `instanceof Unknown` checks and raw `toArray()["verification"]` access with the typed `Verification` model, e.g. `$page->getProperty("Verification")->state` or `->isVerified()`.
+    - Replace `instanceof Unknown` / `instanceof UnknownPropertyItem` checks and raw `toArray()["verification"]` access with the typed `Verification` / `VerificationPropertyItem` models, e.g. `$page->properties()->getVerification("Verification")->isVerified()`.
 - **[BREAKING]** Change `DateFilter` value from `string` to `DateTimeImmutable|RelativeDate` and remove `array` type (#199).
   - `DateFilter` methods `equals()`, `before()`, `after()`, `onOrBefore()`, and `onOrAfter()` now accept `DateTimeImmutable|RelativeDate` instead of a raw `string`.
   - Removed `array` from the allowed types of the internal `$value` property and `value()` return type hint, which is now `DateTimeImmutable|RelativeDate|bool|stdClass`.

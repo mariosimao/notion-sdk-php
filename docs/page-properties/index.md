@@ -94,4 +94,3 @@ $notion->pages()->update($page);
 - RichText
 - Select
 - Verification
-
