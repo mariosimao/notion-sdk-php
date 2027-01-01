@@ -11,18 +11,33 @@ Pages can be created, read and updated using Notion's
 use Notion\Notion;
 use Notion\Pages\Page;
 use Notion\Pages\PageParent;
+use Notion\Pages\PagePosition;
 
-$notion = Notion::create($_ENV["NOTION_SECRET"]);
+$token = $_ENV["NOTION_SECRET"];
+$notion = Notion::create($token);
 
 $page = Page::create(PageParent::page("c986d7b0-7051-4f18-b165-cc0b9503ffc2"))
     ->changeTitle("Release notes");
 
-$page = $notion->pages()->createFromMarkdown($page, "## Highlights\n\n- Markdown support");
+$page = $notion->pages()->createFromMarkdown(
+    $page,
+    "## Highlights\n\n- Markdown support",
+    position: PagePosition::pageStart(),
+);
 ```
 
 ## Retrieve a page as markdown
 
 ```php
+<?php
+
+use Notion\Notion;
+
+$token = $_ENV["NOTION_SECRET"];
+$notion = Notion::create($token);
+
+$pageId = "c986d7b0-7051-4f18-b165-cc0b9503ffc2";
+
 $markdown = $notion->pages()->findMarkdown($pageId);
 // Include full meeting note transcripts
 $markdown = $notion->pages()->findMarkdown($pageId, includeTranscript: true);
@@ -40,12 +55,19 @@ foreach ($markdown->unknownBlockIds as $blockId) {
 Every update returns the full page content as markdown.
 
 ```php
+<?php
+
+use Notion\Notion;
 use Notion\Pages\Markdown\ContentUpdate;
 use Notion\Pages\Markdown\InsertContent;
 use Notion\Pages\Markdown\ReplaceContent;
 use Notion\Pages\Markdown\ReplaceContentRange;
 use Notion\Pages\Markdown\UpdateContent;
 
+$token = $_ENV["NOTION_SECRET"];
+$notion = Notion::create($token);
+
+$pageId = "c986d7b0-7051-4f18-b165-cc0b9503ffc2";
 $pages = $notion->pages();
 
 // Search-and-replace (recommended)
