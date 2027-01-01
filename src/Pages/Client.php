@@ -31,7 +31,7 @@ final readonly class Client
     ) {
     }
 
-    /** @param list<string> $filterProperties Property IDs to include in the response */
+    /** @param string[] $filterProperties Property IDs to include in the response */
     public function find(string $pageId, array $filterProperties = []): Page
     {
         $pageId = Http::encodePathSegment($pageId);

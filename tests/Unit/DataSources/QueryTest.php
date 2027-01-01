@@ -119,6 +119,18 @@ class QueryTest extends TestCase
         $this->assertEquals($expected, $query->toArray());
     }
 
+    public function test_add_filter_property(): void
+    {
+        $original = Query::create();
+        $query = $original
+            ->addFilterProperty("title")
+            ->addFilterProperty("abc1");
+
+        $this->assertSame([], $original->filterProperties);
+        $this->assertSame(["title", "abc1"], $query->filterProperties);
+        $this->assertArrayNotHasKey("filter_properties", $query->toArray());
+    }
+
     public function test_change_filter_properties(): void
     {
         $query = Query::create()

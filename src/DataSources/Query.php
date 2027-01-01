@@ -13,7 +13,7 @@ final readonly class Query
 
     /**
      * @param Sort[] $sorts
-     * @param list<string> $filterProperties Sent as query parameters, not in the request body
+     * @param string[] $filterProperties Sent as query parameters, not in the request body
      */
     private function __construct(
         public Filter|null $filter,
@@ -34,10 +34,19 @@ final readonly class Query
         return new self($filter, $this->sorts, $this->startCursor, $this->pageSize, $this->filterProperties);
     }
 
+    /** Add a property ID to the filter_properties list */
+    public function addFilterProperty(string $propertyId): self
+    {
+        $filterProperties = $this->filterProperties;
+        $filterProperties[] = $propertyId;
+
+        return new self($this->filter, $this->sorts, $this->startCursor, $this->pageSize, $filterProperties);
+    }
+
     /** Only return the given property IDs on each page */
     public function changeFilterProperties(string ...$propertyIds): self
     {
-        return new self($this->filter, $this->sorts, $this->startCursor, $this->pageSize, array_values($propertyIds));
+        return new self($this->filter, $this->sorts, $this->startCursor, $this->pageSize, $propertyIds);
     }
 
     /** Add new sort with lowest priority */
