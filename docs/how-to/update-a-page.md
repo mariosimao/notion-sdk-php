@@ -32,6 +32,9 @@ $notion = Notion::create($token);
 $pageId = "c986d7b0-7051-4f18-b165-cc0b9503ffc2";
 $page = $notion->pages()->find($pageId);
 
+$updatedRelease = \Notion\Pages\Properties\Date::create(new DateTimeImmutable("2008-11-04"));
+$page = $page->addProperty("Release date", $updatedRelease);
+
 $notion->pages()->update($page);
 ```
 
