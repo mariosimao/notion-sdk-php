@@ -27,6 +27,7 @@ class Client
 
     public function find(string $fileUploadId): FileUpload
     {
+        $fileUploadId = Http::encodePathSegment($fileUploadId);
         $url = "https://api.notion.com/v1/file_uploads/{$fileUploadId}";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("GET");
@@ -183,6 +184,7 @@ class Client
 
     public function complete(string $fileUploadId): FileUpload
     {
+        $fileUploadId = Http::encodePathSegment($fileUploadId);
         $url = "https://api.notion.com/v1/file_uploads/{$fileUploadId}/complete";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("POST");
@@ -227,6 +229,7 @@ class Client
         $multipartStream = $builder->build();
         $boundary = $builder->getBoundary();
 
+        $fileUploadId = Http::encodePathSegment($fileUploadId);
         $url = "https://api.notion.com/v1/file_uploads/{$fileUploadId}/send";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("POST")
