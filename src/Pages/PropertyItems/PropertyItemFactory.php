@@ -41,6 +41,7 @@ final readonly class PropertyItemFactory
             PropertyType::LastEditedBy->value   => LastEditedByPropertyItem::fromArray($array),
             PropertyType::Status->value         => StatusPropertyItem::fromArray($array),
             PropertyType::UniqueId->value       => UniqueIdPropertyItem::fromArray($array),
+            PropertyType::Verification->value   => VerificationPropertyItem::fromArray($array),
             default                             => UnknownPropertyItem::fromArray($array),
         };
     }
