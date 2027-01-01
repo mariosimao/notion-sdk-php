@@ -14,6 +14,7 @@ use Notion\Exceptions\ApiException;
 use Notion\Exceptions\ConflictException;
 use Notion\Infrastructure\Http;
 use Notion\Notion;
+use Notion\Pages\Markdown\InsertContent;
 use Notion\Pages\Page;
 use Notion\Pages\PageParent;
 use Notion\RetryPolicy;
@@ -351,6 +352,8 @@ final class HttpTest extends TestCase
             new Response(200, [], $this->createdPageJson()),
             new Response(200, [], '{"object":"list","results":[]}'),
             new Response(200, [], '{"templates":[],"has_more":false,"next_cursor":null}'),
+            new Response(200, [], '{"object":"page_markdown","id":"p1","markdown":"# Hi","truncated":false,"unknown_block_ids":[]}'),
+            new Response(200, [], '{"object":"page_markdown","id":"p1","markdown":"# Hi","truncated":false,"unknown_block_ids":[]}'),
         ]);
         $client = new Client(["handler" => HandlerStack::create($mock)]);
         $factory = new HttpFactory();
@@ -396,6 +399,24 @@ final class HttpTest extends TestCase
         $this->assertSame("GET", $request->getMethod());
         $this->assertSame(
             "https://api.notion.com/v1/data_sources/..%2Fusers%2Fme/templates?name=Bug%20report",
+            (string) $request->getUri(),
+        );
+
+        $notion->pages()->findMarkdown("../users/me", includeTranscript: true);
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame("GET", $request->getMethod());
+        $this->assertSame(
+            "https://api.notion.com/v1/pages/..%2Fusers%2Fme/markdown?include_transcript=true",
+            (string) $request->getUri(),
+        );
+
+        $notion->pages()->updateMarkdown("../users/me", InsertContent::create("Hi"));
+        $request = $mock->getLastRequest();
+        $this->assertNotNull($request);
+        $this->assertSame("PATCH", $request->getMethod());
+        $this->assertSame(
+            "https://api.notion.com/v1/pages/..%2Fusers%2Fme/markdown",
             (string) $request->getUri(),
         );
     }

@@ -135,6 +135,7 @@ final readonly class Client
 
     public function findMarkdown(string $pageId, bool $includeTranscript = false): PageMarkdown
     {
+        $pageId = Http::encodePathSegment($pageId);
         $url = "https://api.notion.com/v1/pages/{$pageId}/markdown";
         if ($includeTranscript) {
             $url .= "?include_transcript=true";
@@ -150,6 +151,7 @@ final readonly class Client
 
     public function updateMarkdown(string $pageId, MarkdownUpdateInterface $update): PageMarkdown
     {
+        $pageId = Http::encodePathSegment($pageId);
         $url = "https://api.notion.com/v1/pages/{$pageId}/markdown";
         $request = Http::createRequest($url, $this->config)
             ->withMethod("PATCH")
