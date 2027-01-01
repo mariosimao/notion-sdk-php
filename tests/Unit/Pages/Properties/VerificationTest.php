@@ -22,6 +22,7 @@ class VerificationTest extends TestCase
         $verification = Verification::createVerified($date);
 
         $this->assertTrue($verification->isVerified());
+        $this->assertFalse($verification->isUnverified());
         $this->assertSame(VerificationState::Verified, $verification->state);
         $this->assertSame($date, $verification->date);
         $this->assertNull($verification->verifiedBy);
@@ -33,6 +34,7 @@ class VerificationTest extends TestCase
         $verification = Verification::createUnverified();
 
         $this->assertFalse($verification->isVerified());
+        $this->assertTrue($verification->isUnverified());
         $this->assertSame(VerificationState::Unverified, $verification->state);
         $this->assertNull($verification->date);
         $this->assertSame(
@@ -130,6 +132,7 @@ class VerificationTest extends TestCase
         ]);
 
         $this->assertSame(VerificationState::Unverified, $verification->state);
+        $this->assertTrue($verification->isUnverified());
         $this->assertNull($verification->date);
         $this->assertNull($verification->verifiedBy);
     }

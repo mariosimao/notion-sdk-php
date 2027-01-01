@@ -99,6 +99,11 @@ final readonly class Verification implements PropertyInterface
         return $this->state === VerificationState::Verified;
     }
 
+    public function isUnverified(): bool
+    {
+        return $this->state === VerificationState::Unverified;
+    }
+
     public function isExpired(): bool
     {
         return $this->state === VerificationState::Expired;
