@@ -16,7 +16,7 @@ use Notion\Webhooks\EventParent;
  *
  * @psalm-immutable
  */
-final readonly class ViewCreatedData implements EventData
+final readonly class ViewCreatedData implements EventDataInterface
 {
     /** @param string $viewType For example `table`, `board`, `list`, `calendar`, `gallery` or `timeline`. */
     private function __construct(

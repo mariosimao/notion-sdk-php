@@ -16,7 +16,7 @@ use Notion\Webhooks\EventParent;
  *
  * @psalm-immutable
  */
-final readonly class PagePropertiesUpdatedData implements EventData
+final readonly class PagePropertiesUpdatedData implements EventDataInterface
 {
     /** @param list<string> $updatedProperties IDs of the updated properties. */
     private function __construct(

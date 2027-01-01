@@ -13,7 +13,7 @@ namespace Notion\Webhooks\Data;
  *
  * @psalm-immutable
  */
-final readonly class FileUploadFailedData implements EventData
+final readonly class FileUploadFailedData implements EventDataInterface
 {
     private function __construct(
         public FileImportResult $fileImportResult,

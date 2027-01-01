@@ -16,7 +16,7 @@ use Notion\Webhooks\Entity;
  *
  * @psalm-immutable
  */
-final readonly class TranscriptDeletedData implements EventData
+final readonly class TranscriptDeletedData implements EventDataInterface
 {
     /** @param Entity $target Block that contained the deleted transcript. */
     private function __construct(

@@ -57,7 +57,7 @@ $event->attemptNumber;  // 1-8
 $event->apiVersion;     // 2025-09-03
 $event->entity->id;     // 153104cd...
 $event->entity->type;   // EntityType::Page
-$event->data;           // EventData or null
+$event->data;           // EventDataInterface or null
 ```
 
 ## Event data

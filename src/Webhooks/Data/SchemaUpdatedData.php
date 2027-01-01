@@ -17,7 +17,7 @@ use Notion\Webhooks\EventParent;
  *
  * @psalm-immutable
  */
-final readonly class SchemaUpdatedData implements EventData
+final readonly class SchemaUpdatedData implements EventDataInterface
 {
     /** @param list<PropertyChange> $updatedProperties */
     private function __construct(

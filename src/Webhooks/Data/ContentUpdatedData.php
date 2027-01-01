@@ -18,7 +18,7 @@ use Notion\Webhooks\EventParent;
  *
  * @psalm-immutable
  */
-final readonly class ContentUpdatedData implements EventData
+final readonly class ContentUpdatedData implements EventDataInterface
 {
     /** @param list<Entity> $updatedBlocks */
     private function __construct(

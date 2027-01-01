@@ -15,7 +15,7 @@ use Notion\Webhooks\EventParent;
  *
  * @psalm-immutable
  */
-final readonly class ParentData implements EventData
+final readonly class ParentData implements EventDataInterface
 {
     private function __construct(
         public EventParent $parent,

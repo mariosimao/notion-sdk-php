@@ -7,7 +7,7 @@ use JsonException;
 use Notion\Exceptions\WebhookException;
 use Notion\Webhooks\Data\CommentData;
 use Notion\Webhooks\Data\ContentUpdatedData;
-use Notion\Webhooks\Data\EventData;
+use Notion\Webhooks\Data\EventDataInterface;
 use Notion\Webhooks\Data\FileUploadFailedData;
 use Notion\Webhooks\Data\PagePropertiesUpdatedData;
 use Notion\Webhooks\Data\ParentData;
@@ -43,7 +43,7 @@ final readonly class Event
     /**
      * @param list<Author> $authors
      * @param list<Author> $accessibleBy Only present for public integrations.
-     * @param EventData|null $data Null for events without data, such as `file_upload.created`.
+     * @param EventDataInterface|null $data Null for events without data, such as `file_upload.created`.
      */
     private function __construct(
         public string $id,
@@ -58,7 +58,7 @@ final readonly class Event
         public int $attemptNumber,
         public string|null $apiVersion,
         public Entity $entity,
-        public EventData|null $data,
+        public EventDataInterface|null $data,
     ) {
     }
 
@@ -112,7 +112,7 @@ final readonly class Event
         );
     }
 
-    private static function dataFromArray(EventType $type, array $data): EventData|null
+    private static function dataFromArray(EventType $type, array $data): EventDataInterface|null
     {
         return match ($type) {
             EventType::PageCreated,
