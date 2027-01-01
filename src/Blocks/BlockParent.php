@@ -4,11 +4,12 @@ namespace Notion\Blocks;
 
 /**
  * @psalm-type BlockParentJson = array{
- *      type: "page_id"|"data_source_id"|"database_id"|"block_id"|"agent_id",
+ *      type: "page_id"|"data_source_id"|"database_id"|"block_id"|"workspace"|"agent_id",
  *      page_id?: string,
  *      data_source_id?: string,
  *      database_id?: string,
  *      block_id?: string,
+ *      workspace?: true,
  *      agent_id?: string,
  * }
  *
@@ -18,7 +19,7 @@ final readonly class BlockParent
 {
     private function __construct(
         public BlockParentType $type,
-        public string $id,
+        public string|null $id,
         public string|null $databaseId = null,
     ) {
     }
@@ -43,6 +44,11 @@ final readonly class BlockParent
         return new self(BlockParentType::Block, $blockId);
     }
 
+    public static function workspace(): self
+    {
+        return new self(BlockParentType::Workspace, null);
+    }
+
     public static function agent(string $agentId): self
     {
         return new self(BlockParentType::Agent, $agentId);
@@ -57,7 +63,14 @@ final readonly class BlockParent
     {
         $type = BlockParentType::from($array["type"]);
 
-        $id = $array[$type->value] ?? "";
+        $id = match ($type) {
+            BlockParentType::Page => $array["page_id"] ?? "",
+            BlockParentType::DataSource => $array["data_source_id"] ?? "",
+            BlockParentType::Database => $array["database_id"] ?? "",
+            BlockParentType::Block => $array["block_id"] ?? "",
+            BlockParentType::Workspace => null,
+            BlockParentType::Agent => $array["agent_id"] ?? "",
+        };
 
         $databaseId = $type === BlockParentType::DataSource ? ($array["database_id"] ?? null) : null;
 
@@ -66,6 +79,13 @@ final readonly class BlockParent
 
     public function toArray(): array
     {
+        if ($this->isWorkspace()) {
+            return [
+                "type"      => $this->type->value,
+                "workspace" => true,
+            ];
+        }
+
         $array = [
             "type"             => $this->type->value,
             $this->type->value => $this->id,
@@ -96,6 +116,11 @@ final readonly class BlockParent
     public function isBlock(): bool
     {
         return $this->type === BlockParentType::Block;
+    }
+
+    public function isWorkspace(): bool
+    {
+        return $this->type === BlockParentType::Workspace;
     }
 
     public function isAgent(): bool

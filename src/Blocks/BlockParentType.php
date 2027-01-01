@@ -8,5 +8,6 @@ enum BlockParentType: string
     case DataSource = "data_source_id";
     case Database = "database_id";
     case Block = "block_id";
+    case Workspace = "workspace";
     case Agent = "agent_id";
 }
