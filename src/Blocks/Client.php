@@ -70,7 +70,10 @@ final readonly class Client
     public function append(string $blockId, array $blocks, string|null $after = null): array
     {
         $payload = [
-            "children" => array_map(fn(BlockInterface $b) => $b->toArray(), $blocks),
+            "children" => array_map(
+                fn(BlockInterface $b) => BlockMetadata::stripReadOnlyFields($b->toArray()),
+                $blocks,
+            ),
         ];
         if ($after !== null) {
             $payload["after"] = $after;

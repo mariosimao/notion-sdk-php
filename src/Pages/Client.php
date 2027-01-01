@@ -3,6 +3,7 @@
 namespace Notion\Pages;
 
 use Notion\Blocks\BlockInterface;
+use Notion\Blocks\BlockMetadata;
 use Notion\Configuration;
 use Notion\Infrastructure\Http;
 use Notion\Pages\Properties\CreatedBy;
@@ -78,7 +79,10 @@ final readonly class Client
             "cover" => $page->cover?->toArray(),
             "properties" => array_map(fn(PropertyInterface $p) => $p->toArray(), $page->properties),
             "parent" => $page->parent->toArray(),
-            "children" => array_map(fn(BlockInterface $b) => $b->toArray(), $content),
+            "children" => array_map(
+                fn(BlockInterface $b) => BlockMetadata::stripReadOnlyFields($b->toArray()),
+                $content,
+            ),
         ];
 
         if ($page->parent->isDataSource()) {

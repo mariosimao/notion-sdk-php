@@ -89,4 +89,44 @@ class BlockMetadataTest extends TestCase
         $this->assertEquals(BlockParent::block("7d50a184-5bbe-4d90-8f29-6bec57ed817b"), $transformed->parent);
         $this->assertSame($array["parent"], $transformed->toArray()["parent"]);
     }
+
+    public function test_strip_read_only_fields_recursively(): void
+    {
+        $block = [
+            "object" => "block",
+            "id" => "toggle-id",
+            "created_by" => ["object" => "user", "id" => "user-id"],
+            "last_edited_by" => ["object" => "user", "id" => "user-id"],
+            "parent" => ["type" => "page_id", "page_id" => "page-id"],
+            "type" => "toggle",
+            "toggle" => [
+                "rich_text" => [],
+                "children" => [
+                    [
+                        "object" => "block",
+                        "id" => "child-id",
+                        "created_by" => ["object" => "user", "id" => "user-id"],
+                        "last_edited_by" => ["object" => "user", "id" => "user-id"],
+                        "parent" => ["type" => "block_id", "block_id" => "toggle-id"],
+                        "type" => "paragraph",
+                        "paragraph" => ["rich_text" => []],
+                    ],
+                ],
+            ],
+        ];
+
+        $stripped = BlockMetadata::stripReadOnlyFields($block);
+
+        $this->assertArrayNotHasKey("id", $stripped);
+        $this->assertArrayNotHasKey("created_by", $stripped);
+        $this->assertArrayNotHasKey("last_edited_by", $stripped);
+        $this->assertArrayNotHasKey("parent", $stripped);
+
+        /** @var array{ toggle: array{ children: list<array<string, mixed>> } } $stripped */
+        $child = $stripped["toggle"]["children"][0];
+        $this->assertArrayNotHasKey("id", $child);
+        $this->assertArrayNotHasKey("created_by", $child);
+        $this->assertArrayNotHasKey("last_edited_by", $child);
+        $this->assertArrayNotHasKey("parent", $child);
+    }
 }
