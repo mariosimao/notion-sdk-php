@@ -51,7 +51,7 @@ $event->workspaceId;    // 13950b26...
 $event->workspaceName;  // Acme
 $event->subscriptionId; // 29d75c0d...
 $event->integrationId;  // 0ef2e755...
-$event->authors;        // Author[] (person, bot or agent)
+$event->authors;        // Author[] (person or bot)
 $event->accessibleBy;   // Author[] (public integrations only)
 $event->attemptNumber;  // 1-8
 $event->apiVersion;     // 2025-09-03
@@ -66,7 +66,7 @@ The `data` field depends on the event type:
 
 | Event type | Data class |
 | :- | :- |
-| `page.created`, `page.moved`, `page.deleted`, `page.undeleted`, `page.locked`, `page.unlocked`, `database.created`, `database.moved`, `database.deleted`, `database.undeleted`, `data_source.created`, `data_source.moved`, `data_source.deleted`, `data_source.undeleted`, `view.deleted` | `ParentData` |
+| `page.created`, `page.moved`, `page.deleted`, `page.undeleted`, `page.locked`, `page.unlocked`, `page.permissions_updated`, `database.created`, `database.moved`, `database.deleted`, `database.undeleted`, `data_source.created`, `data_source.moved`, `data_source.deleted`, `data_source.undeleted`, `view.deleted` | `ParentData` |
 | `page.content_updated`, `database.content_updated`, `data_source.content_updated` | `ContentUpdatedData` |
 | `page.properties_updated` | `PagePropertiesUpdatedData` |
 | `database.schema_updated`, `data_source.schema_updated` | `SchemaUpdatedData` |

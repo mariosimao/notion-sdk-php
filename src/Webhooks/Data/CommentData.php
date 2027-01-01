@@ -13,6 +13,7 @@ use Notion\Webhooks\EventParent;
  *     parent: EventParentJson,
  *     page_id: string,
  *     discussion_id?: string,
+ *     property_id?: string,
  * }
  *
  * @psalm-immutable
@@ -23,6 +24,7 @@ final readonly class CommentData implements EventData
         public EventParent $parent,
         public string $pageId,
         public string|null $discussionId,
+        public string|null $propertyId,
     ) {
     }
 
@@ -34,6 +36,7 @@ final readonly class CommentData implements EventData
             EventParent::fromArray($array["parent"]),
             $array["page_id"],
             $array["discussion_id"] ?? null,
+            $array["property_id"] ?? null,
         );
     }
 }

@@ -75,9 +75,10 @@ class EventTest extends TestCase
             "page.moved"            => ["page.moved", "page"],
             "page.deleted"          => ["page.deleted", "page"],
             "page.undeleted"        => ["page.undeleted", "page"],
-            "page.locked"           => ["page.locked", "page"],
-            "page.unlocked"         => ["page.unlocked", "page"],
-            "database.created"      => ["database.created", "database"],
+            "page.locked"              => ["page.locked", "page"],
+            "page.unlocked"            => ["page.unlocked", "page"],
+            "page.permissions_updated" => ["page.permissions_updated", "page"],
+            "database.created"         => ["database.created", "database"],
             "database.moved"        => ["database.moved", "database"],
             "database.deleted"      => ["database.deleted", "database"],
             "database.undeleted"    => ["database.undeleted", "database"],
@@ -212,8 +213,19 @@ class EventTest extends TestCase
         $this->assertInstanceOf(CommentData::class, $event->data);
         $this->assertSame("page-id", $event->data->pageId);
         $this->assertSame("discussion-id", $event->data->discussionId);
+        $this->assertNull($event->data->propertyId);
         $this->assertSame("block-id", $event->data->parent->id);
         $this->assertSame(EventParentType::Block, $event->data->parent->type);
+
+        $propertyComment = Event::fromArray(self::payload($type, ["id" => "comment-id", "type" => "comment"], [
+            "page_id" => "page-id",
+            "discussion_id" => "discussion-id",
+            "property_id" => "prop-id",
+            "parent" => ["id" => "page-id", "type" => "page"],
+        ]));
+
+        $this->assertInstanceOf(CommentData::class, $propertyComment->data);
+        $this->assertSame("prop-id", $propertyComment->data->propertyId);
     }
 
     public function test_view_created(): void

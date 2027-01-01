@@ -12,6 +12,7 @@ enum EventType: string
     case PageUndeleted = "page.undeleted";
     case PageLocked = "page.locked";
     case PageUnlocked = "page.unlocked";
+    case PagePermissionsUpdated = "page.permissions_updated";
     case PageTranscriptDeleted = "page.transcription_block.transcript_deleted";
 
     case DatabaseCreated = "database.created";

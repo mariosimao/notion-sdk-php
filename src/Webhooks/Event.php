@@ -121,6 +121,7 @@ final readonly class Event
             EventType::PageUndeleted,
             EventType::PageLocked,
             EventType::PageUnlocked,
+            EventType::PagePermissionsUpdated,
             EventType::DatabaseCreated,
             EventType::DatabaseMoved,
             EventType::DatabaseDeleted,
