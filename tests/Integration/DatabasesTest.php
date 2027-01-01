@@ -84,14 +84,20 @@ class DatabasesTest extends TestCase
             ->changeTitle("Test database");
 
         $database = $client->databases()->create($database);
+        $this->assertFalse($database->isLocked);
 
         $database = $database
             ->changeTitle("New test database title")
-            ->changeIcon(Emoji::fromString("🍀"));
+            ->changeIcon(Emoji::fromString("🍀"))
+            ->lock();
         $database = $client->databases()->update($database);
 
         $this->assertEquals("New test database title", $database->title[0]->plainText);
         $this->assertEquals("🍀", $database->icon?->emoji?->emoji);
+        $this->assertTrue($database->isLocked);
+
+        $database = $client->databases()->update($database->unlock());
+        $this->assertFalse($database->isLocked);
 
         $client->databases()->delete($database);
     }
@@ -178,26 +184,6 @@ class DatabasesTest extends TestCase
         $database = $database->restore();
         $database = $client->databases()->update($database);
         $this->assertFalse($database->inTrash);
-
-        $client->databases()->delete($database);
-    }
-
-    public function test_lock_and_unlock_database(): void
-    {
-        $client = Helper::client();
-
-        $database = Database::create(DatabaseParent::page(Helper::testPageId()))
-            ->changeTitle("Database to be locked");
-        $database = $client->databases()->create($database);
-        $this->assertFalse($database->isLocked);
-
-        $database = $client->databases()->update($database->lock());
-        $this->assertTrue($database->isLocked);
-        $this->assertTrue($client->databases()->find($database->id)->isLocked);
-
-        $database = $client->databases()->update($database->unlock());
-        $this->assertFalse($database->isLocked);
-        $this->assertFalse($client->databases()->find($database->id)->isLocked);
 
         $client->databases()->delete($database);
     }

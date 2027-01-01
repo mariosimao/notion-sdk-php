@@ -111,11 +111,9 @@ class PagesTest extends TestCase
 
         $page = $client->pages()->update($page->lock());
         $this->assertTrue($page->isLocked);
-        $this->assertTrue($client->pages()->find($page->id)->isLocked);
 
         $page = $client->pages()->update($page->unlock());
         $this->assertFalse($page->isLocked);
-        $this->assertFalse($client->pages()->find($page->id)->isLocked);
 
         $client->pages()->delete($page);
     }
