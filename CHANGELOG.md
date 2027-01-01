@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Support Notion's retry policy with `Notion\RetryPolicy`, `Configuration::changeRetryPolicy()`, and `Configuration::disableRetries()` (#469).
 - Support integration webhooks with typed event payloads and signature verification (#463).
 - Support positioning a newly created page with `Notion\Pages\PagePosition` and `Pages\Client::create()` (#467).
 - Support data source templates and content erasure with `DataSources\Client::listTemplates()`, `Notion\Pages\PageTemplate`, `Pages\Client::create()`, and `Pages\Client::update()` (#468).
@@ -54,6 +55,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `DateFilter` methods `equals()`, `before()`, `after()`, `onOrBefore()`, and `onOrAfter()` accept `RelativeDate` instances in addition to `DateTimeImmutable`.
 
 ### Changed
+- **[BREAKING]** Replace conflict-only retries with `Notion\RetryPolicy` (#469).
+  - Removed `Configuration::enableRetryOnConflict()`, `Configuration::disableRetryOnConflict()`, `Configuration::$retryOnConflict`, and `Configuration::$retryOnConflictAttempts` in favor of `Configuration::$retryPolicy`.
+  - Default retries changed from `3` to `2`, and retries now wait between attempts (`Retry-After` or exponential backoff with jitter).
+  - Removed the `$currentAttempt` parameter from `Notion\Infrastructure\Http::sendRequest()`.
+  - **Migration instructions:**
+    - Change `$config->enableRetryOnConflict(3)` to `$config->changeRetryPolicy(RetryPolicy::create(maxRetries: 3))`.
+    - Change `$config->disableRetryOnConflict()` to `$config->disableRetries()`.
+    - Change reads of `$config->retryOnConflictAttempts` to `$config->retryPolicy->maxRetries`, and `$config->retryOnConflict` to `$config->retryPolicy->maxRetries > 0`.
+    - To keep the previous default of 3 retries, use `$config->changeRetryPolicy(RetryPolicy::create(maxRetries: 3))`.
 - `Pages\Client::create()` omits `children` when no content is provided (#468).
 - **[BREAKING]** `verification` page properties are no longer parsed as `Notion\Pages\Properties\Unknown` (#461).
   - `Page::getProperty()` and `PropertyFactory::fromArray()` now return `Notion\Pages\Properties\Verification` (`PropertyType::Verification`), and `Pages\Client::findProperty()` / `PropertyItemFactory::fromArray()` now return `Notion\Pages\PropertyItems\VerificationPropertyItem` instead of `UnknownPropertyItem`.
