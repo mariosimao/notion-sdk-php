@@ -3,6 +3,7 @@
 namespace Notion\Test\Unit;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use GuzzleHttp\Psr7\Response;
 use Notion\Exceptions\ApiException;
 use Notion\Exceptions\RetryPolicyException;
@@ -127,10 +128,18 @@ final class RetryPolicyTest extends TestCase
     public function test_honor_retry_after_http_date(): void
     {
         $policy = RetryPolicy::create(initialDelayMs: 0, maxDelayMs: 60000);
-        $date = (new DateTimeImmutable("+30 seconds"))->format(DATE_RFC7231);
+        $date = (new DateTimeImmutable("+30 seconds", new DateTimeZone("UTC")))->format(DATE_RFC7231);
         $response = new Response(429, ["Retry-After" => $date]);
 
-        $this->assertThat($policy->delayMs($response, 0), $this->logicalAnd(
+        $previousTimeZone = date_default_timezone_get();
+        date_default_timezone_set("America/Sao_Paulo");
+        try {
+            $delay = $policy->delayMs($response, 0);
+        } finally {
+            date_default_timezone_set($previousTimeZone);
+        }
+
+        $this->assertThat($delay, $this->logicalAnd(
             $this->greaterThanOrEqual(28000),
             $this->lessThanOrEqual(60000),
         ));

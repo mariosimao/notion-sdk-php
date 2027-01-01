@@ -3,6 +3,7 @@
 namespace Notion;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Notion\Exceptions\ApiException;
 use Notion\Exceptions\ConflictException;
 use Notion\Exceptions\RetryPolicyException;
@@ -112,7 +113,7 @@ final readonly class RetryPolicy
             return (int) $retryAfter * 1000;
         }
 
-        $date = DateTimeImmutable::createFromFormat(DATE_RFC7231, $retryAfter);
+        $date = DateTimeImmutable::createFromFormat("!" . DATE_RFC7231, $retryAfter, new DateTimeZone("UTC"));
         if ($date === false) {
             return null;
         }
