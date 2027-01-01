@@ -22,6 +22,7 @@ class PageTest extends TestCase
 
         $this->assertEquals("1ce62b6f-b7f3-4201-afd0-08acb02e61c6", $page->parent->id);
         $this->assertEmpty($page->properties);
+        $this->assertNull($page->publicUrl);
     }
 
     public function test_add_title(): void
@@ -181,9 +182,20 @@ class PageTest extends TestCase
         $this->assertSame($array, $page->toArray());
         $this->assertSame("a7e80c0b-a766-43c3-a9e9-21ce94595e0e", $page->id);
         $this->assertSame("https://notion.so/a7e80c0ba76643c3a9e921ce94595e0e", $page->url);
+        $transformed = $page
+            ->delete()
+            ->restore()
+            ->changeIcon(Emoji::fromString("⭐"))
+            ->removeIcon()
+            ->changeCover(File::createExternal("https://my-site.com/image.png"))
+            ->removeCover()
+            ->addProperty("Description", RichTextProperty::fromString("Description"))
+            ->changeProperties([])
+            ->changeTitle("New title")
+            ->changeParent(PageParent::page("1ce62b6f-b7f3-4201-afd0-08acb02e61c6"));
         $this->assertSame(
             "https://my-workspace.notion.site/a7e80c0ba76643c3a9e921ce94595e0e",
-            $page->changeTitle("New title")->publicUrl,
+            $transformed->publicUrl,
         );
         $this->assertEquals(
             "2020-12-08T12:00:00.000000Z",

@@ -20,6 +20,7 @@ class DatabaseTest extends TestCase
         $database = Database::create($parent);
 
         $this->assertEquals("1ce62b6f-b7f3-4201-afd0-08acb02e61c6", $database->parent->id);
+        $this->assertNull($database->publicUrl);
     }
 
     public function test_add_title(): void
@@ -164,9 +165,21 @@ class DatabaseTest extends TestCase
         $database = Database::fromArray($array);
 
         $this->assertEquals($array, $database->toArray());
+        $transformed = $database
+            ->archive()
+            ->restore()
+            ->changeTitle("New title")
+            ->changeAdvancedTitle(RichText::fromString("Advanced title"))
+            ->changeIcon(Emoji::fromString("⭐"))
+            ->removeIcon()
+            ->changeCover(File::createExternal("https://my-site.com/image.png"))
+            ->removeCover()
+            ->changeParent(DatabaseParent::page("1ce62b6f-b7f3-4201-afd0-08acb02e61c6"))
+            ->enableInline()
+            ->disableInline();
         $this->assertSame(
             "https://my-workspace.notion.site/a7e80c0ba76643c3a9e921ce94595e0e",
-            $database->changeTitle("New title")->publicUrl,
+            $transformed->publicUrl,
         );
         $this->assertFalse($database->inTrash);
         $this->assertSame("a7e80c0b-a766-43c3-a9e9-21ce94595e0e", $database->id);
