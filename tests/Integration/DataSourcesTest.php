@@ -48,11 +48,9 @@ class DataSourcesTest extends TestCase
 
         // Act
         $dataSource = Helper::client()->dataSources()->create($dataSource);
-        $dataSourceFound = Helper::client()->dataSources()->find($dataSource->id);
 
         // Assert
         $this->assertEquals("Test data source", $dataSource->title[0]->plainText);
-        $this->assertSame($dataSource->publicUrl, $dataSourceFound->publicUrl);
         $this->assertEquals(Helper::testPageId(), $dataSource->databaseParent?->id);
         $this->assertEquals(DatabaseParentType::Page, $dataSource->databaseParent?->type);
 
@@ -113,6 +111,8 @@ class DataSourcesTest extends TestCase
         $this->assertSame($botId, $dataSourceFound->lastEditedBy?->id);
         $this->assertSame($botId, $updatedDataSource->createdBy?->id);
         $this->assertSame($botId, $updatedDataSource->lastEditedBy?->id);
+        $this->assertSame($dataSource->publicUrl, $dataSourceFound->publicUrl);
+        $this->assertSame($dataSource->publicUrl, $updatedDataSource->publicUrl);
 
         $client->databases()->delete($database);
     }
