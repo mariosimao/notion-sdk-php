@@ -16,6 +16,7 @@ class QueryTest extends TestCase
 
         $this->assertNull($query->filter);
         $this->assertEmpty($query->sorts);
+        $this->assertEmpty($query->filterProperties);
         $this->assertNull($query->startCursor);
         $this->assertSame(Query::MAX_PAGE_SIZE, $query->pageSize);
     }
@@ -142,10 +143,5 @@ class QueryTest extends TestCase
 
         $this->assertSame(["title", "abc1"], $query->filterProperties);
         $this->assertArrayNotHasKey("filter_properties", $query->toArray());
-    }
-
-    public function test_empty_query_has_no_filter_properties(): void
-    {
-        $this->assertSame([], Query::create()->filterProperties);
     }
 }
