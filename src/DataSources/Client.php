@@ -122,10 +122,11 @@ final readonly class Client
         $data = $query->toArray();
 
         $dataSourceId = Http::encodePathSegment($dataSource->id);
-        $url = "https://api.notion.com/v1/data_sources/{$dataSourceId}/query";
-        if (!empty($query->filterProperties)) {
-            $url .= "?" . Http::filterPropertiesQuery($query->filterProperties);
-        }
+        $url = Http::appendRepeatedQueryParam(
+            "https://api.notion.com/v1/data_sources/{$dataSourceId}/query",
+            "filter_properties",
+            $query->filterProperties,
+        );
         $request = Http::createRequest($url, $this->config)
             ->withMethod("POST")
             ->withHeader("Content-Type", "application/json");

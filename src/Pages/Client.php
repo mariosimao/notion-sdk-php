@@ -35,10 +35,11 @@ final readonly class Client
     public function find(string $pageId, array $filterProperties = []): Page
     {
         $pageId = Http::encodePathSegment($pageId);
-        $url = "https://api.notion.com/v1/pages/{$pageId}";
-        if (!empty($filterProperties)) {
-            $url .= "?" . Http::filterPropertiesQuery($filterProperties);
-        }
+        $url = Http::appendRepeatedQueryParam(
+            "https://api.notion.com/v1/pages/{$pageId}",
+            "filter_properties",
+            $filterProperties,
+        );
         $request = Http::createRequest($url, $this->config);
 
         /** @psalm-var PageJson $body */

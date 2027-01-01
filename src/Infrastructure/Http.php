@@ -32,16 +32,25 @@ final readonly class Http
     }
 
     /**
-     * Encodes property IDs as repeated `filter_properties` query parameters.
+     * Appends a repeated query parameter to a URI, preserving already percent-encoded values.
      *
-     * @param string[] $propertyIds
+     * @param string[] $values
      */
-    public static function filterPropertiesQuery(array $propertyIds): string
+    public static function appendRepeatedQueryParam(string $uri, string $name, array $values): string
     {
-        return implode("&", array_map(
-            fn (string $id) => "filter_properties=" . rawurlencode(rawurldecode($id)),
-            $propertyIds,
+        if (empty($values)) {
+            return $uri;
+        }
+
+        $encodedName = rawurlencode($name);
+        $query = implode("&", array_map(
+            fn (string $value) => "{$encodedName}=" . rawurlencode(rawurldecode($value)),
+            $values,
         ));
+
+        $separator = str_contains($uri, "?") ? "&" : "?";
+
+        return $uri . $separator . $query;
     }
 
     public static function createRequest(string $uri, Configuration $config): RequestInterface

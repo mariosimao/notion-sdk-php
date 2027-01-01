@@ -19,19 +19,41 @@ use PHPUnit\Framework\TestCase;
 
 final class HttpTest extends TestCase
 {
-    public function test_filter_properties_query_repeats_parameter(): void
+    public function test_append_repeated_query_param(): void
     {
-        $query = Http::filterPropertiesQuery(["title", "%3AUPp", "a b", "Discount %"]);
+        $uri = Http::appendRepeatedQueryParam(
+            "https://api.notion.com/v1/pages/123",
+            "filter_properties",
+            ["title", "%3AUPp", "a b", "Discount %"],
+        );
 
         $this->assertSame(
-            "filter_properties=title&filter_properties=%3AUPp&filter_properties=a%20b&filter_properties=Discount%20%25",
-            $query,
+            "https://api.notion.com/v1/pages/123"
+                . "?filter_properties=title&filter_properties=%3AUPp"
+                . "&filter_properties=a%20b&filter_properties=Discount%20%25",
+            $uri,
         );
     }
 
-    public function test_filter_properties_query_empty(): void
+    public function test_append_repeated_query_param_preserves_existing_query_string(): void
     {
-        $this->assertSame("", Http::filterPropertiesQuery([]));
+        $uri = Http::appendRepeatedQueryParam(
+            "https://api.notion.com/v1/pages/123?foo=bar",
+            "filter_properties",
+            ["title", "status"],
+        );
+
+        $this->assertSame(
+            "https://api.notion.com/v1/pages/123?foo=bar&filter_properties=title&filter_properties=status",
+            $uri,
+        );
+    }
+
+    public function test_append_repeated_query_param_empty(): void
+    {
+        $uri = "https://api.notion.com/v1/pages/123";
+
+        $this->assertSame($uri, Http::appendRepeatedQueryParam($uri, "filter_properties", []));
     }
 
     public function test_create_request(): void
