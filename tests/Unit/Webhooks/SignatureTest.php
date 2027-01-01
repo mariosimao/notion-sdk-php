@@ -41,6 +41,25 @@ class SignatureTest extends TestCase
         $this->assertFalse(Signature::verify(self::BODY, $signature, self::TOKEN));
     }
 
+    public function test_verify_rejects_null_signature(): void
+    {
+        $this->assertFalse(Signature::verify(self::BODY, null, self::TOKEN));
+    }
+
+    public function test_verify_rejects_empty_verification_token(): void
+    {
+        $signature = Signature::sign(self::BODY, "");
+
+        $this->assertFalse(Signature::verify(self::BODY, $signature, ""));
+    }
+
+    public function test_verify_accepts_uppercase_hex_digest(): void
+    {
+        $signature = "sha256=" . strtoupper(substr(self::SIGNATURE, strlen("sha256=")));
+
+        $this->assertTrue(Signature::verify(self::BODY, $signature, self::TOKEN));
+    }
+
     public function test_signed_payload_can_be_verified(): void
     {
         $body = '{"type":"page.created"}';

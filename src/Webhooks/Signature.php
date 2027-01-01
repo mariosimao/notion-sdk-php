@@ -20,11 +20,21 @@ final readonly class Signature
 
     /**
      * @param string $body Raw request body, exactly as received.
-     * @param string $signature Value of the `X-Notion-Signature` header.
+     * @param string|null $signature Value of the `X-Notion-Signature` header.
      * @param string $verificationToken Token received when the webhook subscription was verified.
      */
-    public static function verify(string $body, string $signature, string $verificationToken): bool
+    public static function verify(string $body, string|null $signature, string $verificationToken): bool
     {
-        return hash_equals(self::sign($body, $verificationToken), $signature);
+        if ($signature === null || $verificationToken === "") {
+            return false;
+        }
+
+        if (!str_starts_with($signature, self::PREFIX)) {
+            return false;
+        }
+
+        $normalized = self::PREFIX . strtolower(substr($signature, strlen(self::PREFIX)));
+
+        return hash_equals(self::sign($body, $verificationToken), $normalized);
     }
 }

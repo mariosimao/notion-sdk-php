@@ -31,7 +31,7 @@ use Notion\Webhooks\Event;
 use Notion\Webhooks\Signature;
 
 $body = file_get_contents("php://input");
-$signature = $_SERVER["HTTP_X_NOTION_SIGNATURE"] ?? "";
+$signature = $_SERVER["HTTP_X_NOTION_SIGNATURE"] ?? null;
 
 if (!Signature::verify($body, $signature, $verificationToken)) {
     http_response_code(401);
