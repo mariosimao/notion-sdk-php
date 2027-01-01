@@ -62,6 +62,7 @@ Content cannot be combined with a template.
 ```php
 <?php
 
+use DateTimeZone;
 use Notion\Notion;
 use Notion\Pages\Page;
 use Notion\Pages\PageParent;
@@ -80,7 +81,7 @@ $page = Page::create(PageParent::dataSource($dataSourceId))
 $template = PageTemplate::fromTemplate($templates->templates[0]);
 
 // Or the data source default template, resolving `@now` and `@today` in a given timezone
-$template = PageTemplate::default("America/New_York");
+$template = PageTemplate::default(new DateTimeZone("America/New_York"));
 
 $page = $notion->pages()->create($page, template: $template);
 ```

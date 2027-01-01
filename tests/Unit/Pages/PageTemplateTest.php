@@ -2,6 +2,7 @@
 
 namespace Notion\Test\Unit\Pages;
 
+use DateTimeZone;
 use Notion\DataSources\Template;
 use Notion\Pages\PageTemplate;
 use Notion\Pages\PageTemplateType;
@@ -27,15 +28,18 @@ class PageTemplateTest extends TestCase
 
     public function test_default_with_timezone(): void
     {
-        $template = PageTemplate::default("America/New_York");
+        $template = PageTemplate::default(new DateTimeZone("America/New_York"));
 
-        $this->assertSame("America/New_York", $template->timezone);
+        $this->assertSame("America/New_York", $template->timeZone?->getName());
         $this->assertSame([ "type" => "default", "timezone" => "America/New_York" ], $template->toArray());
     }
 
     public function test_from_id(): void
     {
-        $template = PageTemplate::fromId("a7e80c0b-a766-43c3-a9e9-21ce94595e0e", "Europe/London");
+        $template = PageTemplate::fromId(
+            "a7e80c0b-a766-43c3-a9e9-21ce94595e0e",
+            new DateTimeZone("Europe/London"),
+        );
 
         $this->assertTrue($template->isTemplateId());
         $this->assertSame(PageTemplateType::TemplateId, $template->type);
