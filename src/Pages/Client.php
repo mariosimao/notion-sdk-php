@@ -90,47 +90,29 @@ final readonly class Client
         PageTemplate|null $template = null,
         PagePosition|null $position = null,
     ): Page {
-        $data = [
-            "in_trash" => $page->inTrash,
-            "icon" => $page->icon?->toArray(),
-            "cover" => $page->cover?->toArray(),
-            "properties" => array_map(fn(PropertyInterface $p) => $p->toArray(), $page->properties),
-            "parent" => $this->serializeParent($page->parent),
-        ];
+        $extra = [];
 
         if (!empty($content)) {
-            $data["children"] = array_map(
+            $extra["children"] = array_map(
                 fn(BlockInterface $b) => BlocksClient::stripReadOnlyFields($b->toArray()),
                 $content,
             );
         }
 
         if ($template !== null) {
-            $data["template"] = $template->toArray();
+            $extra["template"] = $template->toArray();
         }
 
-        if ($position !== null) {
-            $data["position"] = $position->toArray();
-        }
-
-        $data = json_encode($data);
-
-        $url = "https://api.notion.com/v1/pages";
-        $request = Http::createRequest($url, $this->config)
-            ->withMethod("POST")
-            ->withHeader("Content-Type", "application/json");
-        $request->getBody()->write($data);
-
-        /** @psalm-var PageJson $body */
-        $body = Http::sendRequest($request, $this->config);
-
-        return Page::fromArray($body);
+        return $this->sendCreate($page, $extra, $position);
     }
 
     /** @param string $markdown Page content in Notion enhanced markdown. */
-    public function createFromMarkdown(Page $page, string $markdown): Page
-    {
-        return $this->sendCreate($page, [ "markdown" => $markdown ]);
+    public function createFromMarkdown(
+        Page $page,
+        string $markdown,
+        PagePosition|null $position = null,
+    ): Page {
+        return $this->sendCreate($page, [ "markdown" => $markdown ], $position);
     }
 
     public function findMarkdown(string $pageId, bool $includeTranscript = false): PageMarkdown
@@ -164,8 +146,8 @@ final readonly class Client
         return PageMarkdown::fromArray($body);
     }
 
-    /** @param array<string, mixed> $content */
-    private function sendCreate(Page $page, array $content): Page
+    /** @param array<string, mixed> $extra */
+    private function sendCreate(Page $page, array $extra, PagePosition|null $position = null): Page
     {
         $data = [
             "in_trash" => $page->inTrash,
@@ -173,8 +155,12 @@ final readonly class Client
             "cover" => $page->cover?->toArray(),
             "properties" => array_map(fn(PropertyInterface $p) => $p->toArray(), $page->properties),
             "parent" => $this->serializeParent($page->parent),
-            ...$content,
+            ...$extra,
         ];
+
+        if ($position !== null) {
+            $data["position"] = $position->toArray();
+        }
 
         $data = json_encode($data);
 
